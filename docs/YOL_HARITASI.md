@@ -23,7 +23,7 @@ Her aşama tek başına çalışan bir sonuç bırakır. Bir sonrakine, "bitti" 
 
 ## 3. Türkçe model
 - [ ] En az 300 örneği uzmana etiketletme, ayrı test seti
-- [x] 421 sentetik örnekle 0,5B modelde QLoRA SFT ve DPO (4 GB ekran kartı yetti)
+- [x] 295 sentetik eğitim örneğiyle 0,5B modelde QLoRA SFT ve DPO (4 GB ekran kartı yetti)
 - [x] Temel, SFT ve DPO modellerini aynı sette karşılaştırma: SFT kazandı, DPO kötüleştirdi ([ayrıntı](EGITIM.md))
 - [ ] Daha büyük taban model ve uzman etiketli veriyle yeniden eğitim
 - **Bitti:** eğitilmiş model temel modeli test setinde geçer, sonuçlar yayımlanır

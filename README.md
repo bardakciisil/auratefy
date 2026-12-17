@@ -80,7 +80,7 @@ Dolaylı metinlerde embedding belirgin biçimde daha iyi, ama tek başına yeter
 
 ### Kendi modelimizi eğittik
 
-Qwen2.5-0.5B, 421 sentetik örnekle ve 4 GB'lık dizüstü ekran kartıyla QLoRA SFT ve DPO'dan geçirildi:
+Qwen2.5-0.5B, 295 sentetik eğitim örneğiyle (toplam 421; kalanı doğrulama ve test) ve 4 GB'lık dizüstü ekran kartıyla QLoRA SFT ve DPO'dan geçirildi:
 
 | | Eğitimsiz | SFT | DPO |
 |---|---|---|---|
