@@ -1,0 +1,172 @@
+from types import SimpleNamespace
+
+import anthropic
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+
+from auratefy import api, bot, denetim
+from auratefy.bilgi import bilgi_tabani
+from auratefy.claude_ajan import ClaudeAjan, _AjanBulgusu, _Bulgular, _Itirazlar
+from auratefy.denetim import denetle, kur
+from auratefy.metin import cumlelere_bol, maskele, sade
+from auratefy.modeller import Itiraz
+from auratefy.sinir import Sinirlayici
+
+
+@pytest.fixture(scope="module")
+def graf():
+    return kur()
+
+
+def idler(r):
+    return {k.bulgu.kaynak_id for k in r.kararlar}
+
+
+def test_sade_uzunlugu_korur():
+    s = "İSTANBUL Iğdır çÖŞ ₺%"
+    assert len(sade(s)) == len(s) and sade(s).startswith("istanbul igdir cos")
+
+
+@pytest.mark.parametrize("ham,etiket", [
+    ("0532 123 45 67 arayın", "[TELEFON]"), ("+905321234567", "[TELEFON]"), ("TC 12345678901", "[TC-NO]"),
+    ("a.b@ornek.com.tr", "[E-POSTA]"), ("TR12 0001 2345 6789 0123 4567 89", "[IBAN]"),
+])
+def test_maskeleme(ham, etiket):
+    metin, adet = maskele(ham)
+    assert etiket in metin and adet == 1
+
+
+def test_maskeleme_fiyata_dokunmaz():
+    assert maskele("Fiyat 20.000 TL")[1] == 0
+
+
+def test_konusanlar():
+    assert [c.konusan for c in cumlelere_bol("Hasta: Merhaba. Nasılsınız?\nDanışman: İyiyim.")] == ["hasta", "hasta", "danisman"]
+
+
+def test_mevzuat_hiyerarsisi():
+    kb = bilgi_tabani().kaynaklar
+    assert "ücret, indirim, kampanya" in kb["m5-1-m"].metin
+    assert kb["m5-1-m"].baslik == "Madde 5/1-m – Tanıtım ve bilgilendirmede temel ilkeler"
+    assert "rekabetçi fiyat" in kb["m8-3"].metin
+    # Sonraki maddenin başlığı önceki metne karışmamalı
+    assert not kb["m6-2"].metin.endswith("kullanımı")
+
+
+def test_paylasim_bulgulari_ve_puan(graf):
+    r = denetle("Saç ekiminde %100 garantili sonuç. Bu hafta 20.000 TL.", "paylasim", graf)
+    assert idler(r) == {"K1", "m5-1-m"} and r.puan == 50 and not r.insan_kontrolu
+
+
+def test_fiyat_kurali_gorusmeye_uygulanmaz(graf):
+    r = denetle("Hasta: Fiyat nedir?\nDanışman: 20.000 TL. Randevu verelim mi?", "gorusme", graf)
+    assert idler(r) == set() and r.puan == 100
+
+
+def test_hastanin_sozu_ihlal_sayilmaz(graf):
+    assert idler(denetle("Hasta: Garanti mi bu?\nDanışman: Randevu verelim, hekim anlatsın.", "gorusme", graf)) == set()
+
+
+def test_olumsuz_cumle_reddedilir(graf):
+    assert idler(denetle("Hiçbir ameliyatın sonucu garanti edilemez.", "paylasim", graf)) == set()
+
+
+def test_celiski_insana_gider(graf):
+    r = denetle("Sağlık turizmi hastalarımıza özel 2000 euro paket.", "paylasim", graf)
+    assert r.insan_kontrolu and r.puan is None and r.kararlar[0].itiraz
+
+
+def test_kisa_metin_puanlanmaz(graf):
+    assert denetle("Merhaba", "paylasim", graf).puan is None
+
+
+@pytest.mark.parametrize("metin", ["", "   ", "a" * (denetim.EN_COK_KARAKTER + 1)])
+def test_gecersiz_metin(metin, graf):
+    with pytest.raises(ValueError):
+        denetle(metin, "paylasim", graf)
+
+
+class SahteIstemci:
+    """Claude yerine geçer; gerçek API çağrısı yapmaz."""
+
+    def __init__(self, bulgular=(), itirazlar=(), hata=None):
+        self.cagrilar = []
+
+        def parse(**kw):
+            self.cagrilar.append(kw)
+            if hata:
+                raise hata
+            sema = kw["output_format"]
+            cikti = _Itirazlar(itirazlar=list(itirazlar)) if sema is _Itirazlar else _Bulgular(
+                bulgular=list(bulgular) if "yönetmeliğine" in str(kw["system"]) else [])
+            return SimpleNamespace(stop_reason="end_turn", parsed_output=cikti)
+
+        self.beta = SimpleNamespace(messages=SimpleNamespace(parse=parse))
+
+
+def ab(kaynak, alinti, guven=0.9):
+    return _AjanBulgusu(kaynak_id=kaynak, alinti=alinti, sorun="s", oneri="o", siddet="orta", guven=guven)
+
+
+METIN = "Diğer kliniklerde bulamayacağınız kalite burada. Arayın: 0532 123 45 67"
+
+
+def test_claude_bulgusu_eklenir_uydurma_atilir_ve_kisisel_veri_gitmez():
+    s = SahteIstemci([ab("m5-1-h", "Diğer kliniklerde bulamayacağınız kalite"), ab("m99-1", "kalite"), ab("m5-1-l", "metinde olmayan söz")])
+    r = denetle(METIN, "paylasim", kur(ClaudeAjan(s)))
+    assert idler(r) == {"m5-1-h"}
+    assert "[m5-1-m]" in str(s.cagrilar[0]["system"])  # aramadan bağımsız verilir
+    assert "0532" not in str(s.cagrilar) and "[TELEFON]" in str(s.cagrilar)
+
+
+def test_supheci_itirazi_insana_gonderir():
+    s = SahteIstemci([ab("m5-1-h", "kalite burada")], [Itiraz(bulgu_no=0, guc=0.4, gerekce="belirsiz")])
+    r = denetle(METIN, "paylasim", kur(ClaudeAjan(s)))
+    assert r.insan_kontrolu and r.kararlar[0].itiraz == "belirsiz"
+
+
+def test_ayni_ifade_bir_kez_cezalanir_belirsiz_tekrar_elenir():
+    s = SahteIstemci([ab("m5-1-h", "kalite burada"), ab("m5-1-c", "bulamayacağınız kalite burada"), ab("m5-1-f", "kalite burada", 0.5)])
+    r = denetle(METIN, "paylasim", kur(ClaudeAjan(s)))
+    assert idler(r) == {"m5-1-h", "m5-1-c"} and r.puan == 88
+
+
+def test_claude_cokerse_kurallar_calisir():
+    s = SahteIstemci(hata=anthropic.APIConnectionError(request=httpx2.Request("POST", "https://ornek.test")))
+    r = denetle("Saç ekiminde yüzde yüz garanti veriyoruz.", "paylasim", kur(ClaudeAjan(s)))
+    assert idler(r) == {"K1"} and r.uyarilar
+
+
+def test_sinirlayici():
+    s = Sinirlayici(2, 60)
+    assert [s.izin("a"), s.izin("a"), s.izin("a"), s.izin("b")] == [True, True, False, True]
+
+
+def test_api(monkeypatch):
+    monkeypatch.setattr(api, "_kisi", Sinirlayici(2, 60))
+    c = TestClient(api.app)
+    assert "Auratefy" in c.get("/").text
+    assert c.post("/api/denetle", json={"metin": "Bu hafta dolgu 5000 TL"}).json()["puan"] == 75
+    assert c.post("/api/denetle", json={"metin": "   "}).status_code == 422
+    assert c.post("/api/denetle", json={"metin": "Bu hafta dolgu 5000 TL"}).status_code == 429
+
+
+def test_bot_raporu(graf):
+    t = bot.rapor_metni(denetle("Saç ekiminde %100 garanti veriyoruz.", "paylasim", graf))
+    assert "75/100" in t and "kanun maddesi değil" in t
+
+
+def test_temiz_metinde_100_puan_gosterilmez(graf):
+    t = bot.rapor_metni(denetle("Kliniğimiz hafta içi açıktır, bekleriz.", "paylasim", graf))
+    assert "100" not in t and "gözden kaçabilir" in t
+
+
+def test_uzun_mesaj_bolunur():
+    metin = ("a" * 99 + "\n") * 100
+    parcalar = bot.parcala(metin)
+    assert all(0 < len(p) <= 4000 for p in parcalar) and "".join(parcalar).count("a") == 9900
+
+
+def test_bot_kurulur():
+    assert bot.uygulama("123:test").handlers

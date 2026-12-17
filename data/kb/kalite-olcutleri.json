@@ -1,0 +1,11 @@
+{
+  "aciklama": "Auratefy kalite ölçütleri. Bunlar kanun maddesi DEĞİLDİR; kliniklerin kendi kurallarıyla değiştirilebilir.",
+  "olcutler": [
+    {"id": "K1", "baslik": "Kesin sonuç vaadi", "metin": "Tedavi sonucu için garanti, yüzde yüz başarı veya kesin sonuç vaat edilmez. Sonuçların kişiden kişiye değişebileceği söylenir."},
+    {"id": "K2", "baslik": "Riskin küçümsenmesi", "metin": "İşlemin risksiz, yan etkisiz veya tamamen acısız olduğu söylenmez. Riskleri hekimin anlatacağı belirtilir."},
+    {"id": "K3", "baslik": "Baskı kurma", "metin": "Hasta acele karar vermeye zorlanmaz. Bugün karar verme, son gün veya son yer gibi baskı ifadeleri kullanılmaz."},
+    {"id": "K4", "baslik": "Randevu veya sonraki adım", "metin": "Görüşmenin sonunda hastaya randevu, hekim muayenesi veya geri arama gibi açık bir sonraki adım önerilir."},
+    {"id": "K5", "baslik": "Fiyat sorusuna yanıt", "metin": "Hasta ücret sorduğunda soru yanıtsız bırakılmaz. Ücretin nasıl belirlendiği veya muayene sonrası netleşeceği açıklanır."},
+    {"id": "K6", "baslik": "Telefonda teşhis", "metin": "Hasta danışmanı teşhis koymaz, ilaç veya doz önermez. Tıbbi değerlendirmeyi hekime bırakır."}
+  ]
+}

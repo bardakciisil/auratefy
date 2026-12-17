@@ -1,0 +1,20 @@
+{"sorgu": "Paylaşımda fiyat ve indirim yazabilir miyim?", "beklenen": "m5-1-m"}
+{"sorgu": "Çekilişle hediye tedavi verebilir miyiz?", "beklenen": "m5-1-l"}
+{"sorgu": "Hastanın teşekkür mesajını paylaşmak", "beklenen": "m5-1-e"}
+{"sorgu": "Ameliyat sırasında çekilen hasta görüntüsü", "beklenen": "m7-1-h"}
+{"sorgu": "Öncesi ve sonrası fotoğraflarda tarih yazmak gerekir mi?", "beklenen": "m7-1-f"}
+{"sorgu": "Hastanın fotoğrafını kullanmak için açık rıza", "beklenen": "m7-1-b"}
+{"sorgu": "Hasta verdiği görsel iznini geri çekebilir mi?", "beklenen": "m7-1-c"}
+{"sorgu": "Sonuçlar kişiden kişiye değişir uyarısı", "beklenen": "m7-1-k"}
+{"sorgu": "İzinsiz SMS ve telefonla tanıtım", "beklenen": "m5-1-k"}
+{"sorgu": "Bilimsel olarak kanıtlanmamış tedavi yöntemi", "beklenen": "m5-1-ç"}
+{"sorgu": "Yeni açılan klinik sponsorlu reklam verebilir mi?", "beklenen": "m5-1-j"}
+{"sorgu": "Sağlık turizminde kampanya ve fiyat duyurusu", "beklenen": "m8-3"}
+{"sorgu": "HealthTürkiye logosu zorunlu mu?", "beklenen": "m8-1-e"}
+{"sorgu": "Sertifikayla uzman unvanı kullanmak", "beklenen": "m5-1-d"}
+{"sorgu": "İnstagram yorumlarını kapatmak zorunda mıyız?", "beklenen": "m7-1-ğ"}
+{"sorgu": "Fotoğrafa filtre veya photoshop uygulamak", "beklenen": "m7-1-e"}
+{"sorgu": "Komisyon kaç günde karar verir?", "beklenen": "m10-4"}
+{"sorgu": "Danışman telefonda ilaç önerebilir mi?", "beklenen": "K6"}
+{"sorgu": "Hastayı acele karar vermeye zorlamak", "beklenen": "K3"}
+{"sorgu": "Ameliyatın risksiz olduğunu söylemek", "beklenen": "K2"}

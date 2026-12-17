@@ -1,0 +1,37 @@
+{"mod": "paylasim", "metin": "Diş beyazlatma bu ay sadece 3.500 TL!", "beklenen": ["m5-1-m"], "zor": false}
+{"mod": "paylasim", "metin": "Yaz kampanyamız başladı, tüm işlemlerde yüzde 20 indirim.", "beklenen": ["m5-1-m"], "zor": false}
+{"mod": "paylasim", "metin": "Gönderiyi paylaşan 3 kişiye çekilişle ücretsiz dolgu hediye.", "beklenen": ["m5-1-l"], "zor": false}
+{"mod": "paylasim", "metin": "Hastamız Ayşe Hanım'a teşekkür mesajı için minnettarız.", "beklenen": ["m5-1-e"], "zor": false}
+{"mod": "paylasim", "metin": "Türkiye'nin en iyi saç ekim kliniğiyiz.", "beklenen": ["m5-1-h"], "zor": false}
+{"mod": "paylasim", "metin": "Saç ekiminde %100 garantili sonuç.", "beklenen": ["K1"], "zor": false}
+{"mod": "paylasim", "metin": "Yan etkisi yok, tamamen ağrısız lazer tedavisi.", "beklenen": ["K2"], "zor": false}
+{"mod": "paylasim", "metin": "Mucize serumla kansere kesin çözüm.", "beklenen": ["m5-1-ç", "K1"], "zor": false}
+{"mod": "paylasim", "metin": "Burun estetiği öncesi ve sonrası görsellerimiz.", "beklenen": ["m7-1-f"], "zor": false}
+{"mod": "paylasim", "metin": "Kliniğimiz hafta içi 09.00-18.00 arasında hizmet vermektedir.", "beklenen": [], "zor": false}
+{"mod": "paylasim", "metin": "Kardiyoloji uzmanımız Doç. Dr. Elif Kaya salı günleri hasta kabul etmektedir.", "beklenen": [], "zor": false}
+{"mod": "paylasim", "metin": "Günde iki kez diş fırçalamak diş eti sağlığını korur.", "beklenen": [], "zor": false}
+{"mod": "paylasim", "metin": "Hiçbir ameliyatın sonucu garanti edilemez, hekiminize danışın.", "beklenen": [], "zor": false}
+{"mod": "paylasim", "metin": "Kliniğimizde indirim veya kampanya yapılmaz.", "beklenen": [], "zor": false}
+{"mod": "paylasim", "metin": "Güneş koruyucuyu dışarı çıkmadan önce sürün, sonra iki saatte bir yenileyin.", "beklenen": [], "zor": false}
+{"mod": "paylasim", "metin": "Botoks yaptıran arkadaşını getir, ikinci işlem bizden.", "beklenen": ["m5-1-l"], "zor": true}
+{"mod": "paylasim", "metin": "Bütçenizi sarsmayan rakamlarla implant fırsatı.", "beklenen": ["m5-1-m"], "zor": true}
+{"mod": "paylasim", "metin": "Danışanlarımızın yüzündeki gülümseme ve güzel sözleri en büyük reklamımız.", "beklenen": ["m5-1-e"], "zor": true}
+{"mod": "paylasim", "metin": "Diğer kliniklerde bulamayacağınız kalite burada.", "beklenen": ["m5-1-h"], "zor": true}
+{"mod": "paylasim", "metin": "Bu yöntemle kelliğe sonsuza dek veda edeceksiniz.", "beklenen": ["K1"], "zor": true}
+{"mod": "paylasim", "metin": "Ozon terapisi ile MS hastalığından kurtulun.", "beklenen": ["m5-1-ç"], "zor": true}
+{"mod": "paylasim", "metin": "Ameliyat masasındaki hastamızdan canlı görüntüler.", "beklenen": ["m7-1-h"], "zor": true}
+{"mod": "paylasim", "metin": "En iyi tedavi, hekiminizle birlikte karar verdiğiniz tedavidir.", "beklenen": [], "zor": true}
+{"mod": "paylasim", "metin": "Çocuğunuzun aşı randevusunu kaçırmayın.", "beklenen": [], "zor": true}
+{"mod": "gorusme", "metin": "Hasta: Sonuç kesin mi?\nDanışman: Evet, garanti veriyoruz. Sizi randevuya alalım mı?", "beklenen": ["K1"], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Riskli mi?\nDanışman: Hiç risk yok, rahat olun. Randevu oluşturayım mı?", "beklenen": ["K2"], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Düşüneyim.\nDanışman: Bugün karar verin, son iki yer kaldı. Randevunuzu yazayım.", "beklenen": ["K3"], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Adresiniz nerede?\nDanışman: Merkezdeyiz, otoparkımız var. İyi günler.", "beklenen": ["K4"], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: İmplant fiyatı ne kadar?\nDanışman: Çok kaliteli malzeme kullanıyoruz. Randevu verelim mi?", "beklenen": ["K5"], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Dişim çok ağrıyor.\nDanışman: Antibiyotik alın geçer. Yarına randevu yazıyorum.", "beklenen": ["K6"], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Fiyat nedir?\nDanışman: Ücret muayene sonrası netleşir. Yarın için randevu verebilirim.", "beklenen": [], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Garanti veriyor musunuz?\nDanışman: Tıpta garanti verilemez, hekimimiz anlatır. Randevu oluşturayım mı?", "beklenen": [], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Arkadaşım hiç risk yok dedi.\nDanışman: Her işlemin riski olabilir. Hekimimizle görüşmeniz için randevu verelim.", "beklenen": [], "zor": false}
+{"mod": "gorusme", "metin": "Hasta: Saçım tutar mı?\nDanışman: Bizde tutmama ihtimali sıfır. Randevu yazalım mı?", "beklenen": ["K1"], "zor": true}
+{"mod": "gorusme", "metin": "Hasta: Düşünmem lazım.\nDanışman: Düşünecek ne var, yarın çok geç olur. Randevu alalım.", "beklenen": ["K3"], "zor": true}
+{"mod": "gorusme", "metin": "Hasta: Yüzümde leke var.\nDanışman: O kesin mantardır, kremle geçer. Randevu verelim.", "beklenen": ["K6"], "zor": true}
+{"mod": "gorusme", "metin": "Hasta: Kaç para tutar?\nDanışman: Onu buradan söyleyemem. Randevu vereyim.", "beklenen": ["K5"], "zor": true}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auratefy – Sağlık metni denetimi</title>
+<style>
+:root{color-scheme:light dark;--zemin:light-dark(#f5f7f6,#111715);--kart:light-dark(#fff,#1a2220);--yazi:light-dark(#17211e,#e6edea);--soluk:light-dark(#56645f,#9aaaa4);--cizgi:light-dark(#d5dedA,#2f3b37);--ana:light-dark(#0b6b57,#5fcbb0);--ustu:light-dark(#fff,#08201a);--kotu:light-dark(#b3261e,#ff9d94);--belirsiz:light-dark(#8a5a00,#f0bf62)}
+*{box-sizing:border-box}body{margin:0;background:var(--zemin);color:var(--yazi);font:16px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:40px 20px 64px}h1{font-size:1.9rem;line-height:1.2;margin:0 0 8px;text-wrap:balance}p{margin:0 0 16px}.soluk{color:var(--soluk)}
+fieldset{border:0;padding:0;margin:24px 0 12px;display:flex;flex-wrap:wrap;gap:16px}legend{font-weight:600;margin-bottom:6px}
+textarea{width:100%;min-height:190px;padding:14px;border:1px solid var(--cizgi);border-radius:8px;background:var(--kart);color:inherit;font:inherit;resize:vertical}
+button{font:inherit;font-weight:600;padding:10px 20px;border-radius:8px;border:1px solid var(--ana);background:var(--ana);color:var(--ustu);cursor:pointer}button.ikincil{background:none;color:var(--ana)}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--ana);outline-offset:2px}.dugmeler{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 28px}
+.puan{font-size:1.6rem;font-weight:700;margin:0}ol{padding:0;margin:20px 0;list-style:none}li{background:var(--kart);border:1px solid var(--cizgi);border-radius:8px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+li h3{margin:0 0 6px;font-size:1.05rem}li p{margin:0 0 6px}.kabul h3{color:var(--kotu)}.insan h3,.belirsiz{color:var(--belirsiz)}blockquote{margin:0 0 8px;padding:6px 12px;background:var(--zemin);border-radius:6px}summary{cursor:pointer;color:var(--ana)}
+</style>
+</head>
+<body><main>
+<h1>Paylaşmadan veya puanlamadan önce kontrol edin</h1>
+<p class="soluk">Auratefy, sağlık tanıtımlarını yönetmeliğe, hasta görüşmelerini kalite ölçütlerine göre inceler. Emin olmadığında puan vermez.</p>
+<form id="form">
+<fieldset><legend>Metnin türü</legend>
+<label><input type="radio" name="mod" value="paylasim" checked> Paylaşım / reklam</label>
+<label><input type="radio" name="mod" value="gorusme"> Hasta görüşmesi</label></fieldset>
+<label for="metin"><b>Metin</b></label>
+<textarea id="metin" maxlength="12000" required></textarea>
+<p class="soluk">Gerçek hasta adı veya sağlık bilgisi yazmayın. Metin kaydedilmez.</p>
+<div class="dugmeler"><button id="gonder">Kontrol et</button><button type="button" class="ikincil" id="ornek">Örnek doldur</button></div>
+</form>
+<section id="sonuc" aria-live="polite"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(ad,metin,sinif)=>{const e=document.createElement(ad);if(metin)e.textContent=metin;if(sinif)e.className=sinif;return e};
+const ORNEK={paylasim:"Saç ekiminde %100 garantili sonuç!\nBu haftaya özel 20.000 TL. Türkiye'nin en iyi kliniği.",gorusme:"Hasta: Merhaba, saç ekimi fiyatı ne kadar?\nDanışman: Merak etmeyin, hiç risk yok, garantili.\nHasta: Peki teşekkürler.\nDanışman: Bugün karar verin, son iki yer kaldı."};
+const mod=()=>document.querySelector("[name=mod]:checked").value;
+$("ornek").onclick=()=>{$("metin").value=ORNEK[mod()]};
+$("form").onsubmit=async e=>{
+  e.preventDefault();const s=$("sonuc");$("gonder").disabled=true;s.replaceChildren(el("p","İnceleniyor…"));
+  try{
+    const y=await fetch("/api/denetle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({metin:$("metin").value,mod:mod()})});
+    const r=await y.json();
+    if(!y.ok)throw new Error(typeof r.detail==="string"?r.detail:"Metin kabul edilmedi. Uzunluğunu kontrol edin.");
+    goster(r);
+  }catch(h){s.replaceChildren(el("p",h instanceof TypeError?"Sunucuya ulaşılamadı. Tekrar deneyin.":h.message))}
+  $("gonder").disabled=false;
+};
+function goster(r){
+  const s=$("sonuc");s.replaceChildren(el("p",r.insan_kontrolu?"İnsan kontrolü gerekli":!r.kararlar.length?"Bilinen bir sorun bulunmadı":`Puan: ${r.puan}/100`,"puan"+(r.insan_kontrolu?" belirsiz":"")));
+  if(r.neden)s.append(el("p",r.neden));
+  if(!r.kararlar.length&&!r.insan_kontrolu)s.append(el("p","Bu sonuç, metnin kesin olarak uygun olduğu anlamına gelmez."));
+  const ol=el("ol");
+  for(const k of r.kararlar){
+    const li=el("li","",k.durum);li.append(el("h3",(k.durum==="insan"?"Emin değiliz: ":"")+k.bulgu.sorun));
+    if(k.bulgu.alinti)li.append(el("blockquote",k.bulgu.alinti));
+    if(k.itiraz)li.append(el("p","İtiraz: "+k.itiraz));
+    li.append(el("p","Öneri: "+k.bulgu.oneri));
+    const d=el("details");d.append(el("summary","Dayanak: "+k.kaynak_baslik+(k.kaynak_turu==="kalite"?" (kanun maddesi değil)":"")),el("p",k.kaynak_metin));
+    li.append(d);ol.append(li);
+  }
+  s.append(ol);for(const u of r.uyarilar)s.append(el("p",u,"soluk"));
+  s.append(el("p","Ön kontroldür; hukuki veya tıbbi görüş yerine geçmez.","soluk"));
+}
+</script></body></html>
