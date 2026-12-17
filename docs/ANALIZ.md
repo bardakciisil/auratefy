@@ -60,7 +60,7 @@ Tür ayrımı önemlidir: yönetmelik tanıtım faaliyetlerini düzenler. Örne�
 | F2 | Her bulguda alıntı, dayanak ve öneri gösterme | ✅ |
 | F3 | Mevzuat ile kalite ölçütünü ayrı gösterme | ✅ |
 | F4 | Dört uzman ajan, bir şüpheci, bir hakem | ✅ |
-| F5 | Belirsiz sonucu insana yönlendirme | ✅ yönlendirme var, onay ekranı 4. aşamada |
+| F5 | Belirsiz sonucu insana yönlendirme | ✅ uzman kontrol ekranı dahil |
 | F6 | Telegram botu | ✅ Telegram bağlantısı doğrulandı |
 | F7 | Web sitesi ve API | ✅ |
 | F8 | Claude ile anlamsal inceleme | ✅ ölçüldü, bkz. bölüm 9 |
@@ -71,12 +71,12 @@ Tür ayrımı önemlidir: yönetmelik tanıtım faaliyetlerini düzenler. Örne�
 
 | No | Gereksinim | Durum |
 |---|---|---|
-| N1 | Uygulama gelen metni kaydetmez, günlüğe yazmaz | ✅ |
+| N1 | Metin kaydedilmez; yalnızca kullanıcı uzman kontrolünü kabul ederse maskelenerek saklanır | ✅ bekleyenler 30 günden eskiyse yeni kayıt gelince silinir |
 | N2 | Telefon, TC no, IBAN ve e-posta incelemeden önce gizlenir | ✅ isimler otomatik gizlenmez |
 | N3 | Kişi başı ve günlük kullanım sınırı | ✅ |
 | N4 | Yapay zekâ servisi çökerse kurallarla devam etme | ✅ |
 | N5 | P95 yanıt süresi: kural motorunda 100 ms altı | ✅ ölçüm: 6 ms (geliştirme bilgisayarı) |
-| N6 | Claude kullanılınca verinin yurt dışına çıktığını bildirme | ✅ botta; web için canlıya çıkmadan eklenecek |
+| N6 | Claude kullanılınca verinin yurt dışına çıktığını bildirme | ✅ bot ve web |
 
 ## 8. Mimari
 
@@ -88,8 +88,8 @@ Web / API ┘  (maske,    tıbbi     ├→ şüpheci → hakem ─→ puan ve r
                         satış    ─┘
 ```
 
-- **Orkestrasyon:** LangGraph; dört ajan paralel çalışır.
-- **Hiyerarşik arama:** yönetmelik madde → fıkra → bent olarak bölünür. BM25 ve karakter n-gram sıralamaları RRF ile birleşir. Anlamsal embedding henüz yoktur.
+- **Orkestrasyon:** LangGraph. Şema çok ajanlı yapıdır; varsayılan yapıda dört ajan ve şüphecinin yerini tek Claude çağrısı alır (bölüm 9).
+- **Hiyerarşik arama:** yönetmelik madde → fıkra → bent olarak bölünür. BM25 ve karakter n-gram sıralamaları RRF ile birleşir. Embedding + Qdrant isteğe bağlıdır.
 - **Çelişki yönetimi:** şüpheci ajan karşı kanıt arar, güveni düşürür. Aynı kaynağı gösteren bağımsız ajanlar güveni artırır.
 - **Karar:** güven ≥ 0,70 kabul; 0,40–0,70 insan; altı elenir. Eşikler başlangıç değeridir, henüz kalibre edilmedi.
 
@@ -97,22 +97,28 @@ Web / API ┘  (maske,    tıbbi     ├→ şüpheci → hakem ─→ puan ve r
 
 17 Aralık 2026 ölçümü: 37 sentetik örnek, `claude-opus-5-5`, tek koşu.
 
-| Ölçüt | Kural motoru | Kural + Claude |
+| Ölçüt | Kurallar | Tek Claude çağrısı | Çok ajanlı (4 ajan + şüpheci) |
+|---|---|---|---|
+| Açık ihlali yakalama | 15/15 | 15/15 | 15/15 |
+| **Dolaylı ihlali yakalama** | 1/11 | **11/11** | 10/11 |
+| Temiz metinde yanlış alarm | 1/11 | 0/11 | 0/11 |
+| Madde düzeyinde kesinlik | 17/18 | 27/51 | 26/43 |
+| Süre, ortanca / P95 | 1 sn altı | 3,5 / 6,4 sn | 7,4 / 14,0 sn |
+| İnceleme başına maliyet | 0 | yaklaşık 0,013 dolar | yaklaşık 0,04 dolar |
+
+**Çok ajanlı yapı bu sette kazanç sağlamadı.** Tek çağrı aynı işi yaklaşık üçte bir maliyetle ve yarı sürede yaptı; bu yüzden varsayılan yapı tek çağrıdır. Çok ajanlı yapı madde seçiminde biraz daha kesindi (26/43'e karşı 27/51), ama fark bu kadar küçük bir sette sonuç çıkarmaya yetmez. `AURATEFY_YAPI=cok` ile açılabilir. Asıl kazancı sağlayan, mevzuatın doğru maddelerinin modele verilmesi ve Claude'un kendisidir.
+
+| Arama (Recall@5) | Soru cümleleri (20) | Dolaylı ihlal metinleri (11) |
 |---|---|---|
-| Açık ihlali yakalama | 15/15 | 15/15 |
-| **Dolaylı ihlali yakalama** | **1/11** | **10/11** |
-| Temiz metinde yanlış alarm | 1/11 | 0/11 |
-| Madde düzeyinde kesinlik | 17/18 | 26/43 |
-| Süre, ortanca / P95 | 1 sn altı | 7,4 sn / 14,0 sn |
-| İnceleme başına maliyet | 0 | yaklaşık 0,04 dolar |
+| BM25 + n-gram | 1,00 | 0,27 |
+| Embedding (multilingual-e5-small, Qdrant) | 1,00 | **0,64** |
+| Üçü birden | 1,00 | 0,45 |
 
-Mevzuat araması (20 soru): Recall@1 0,90 · Recall@5 1,00.
+**Güven kalibrasyonu:** ECE tek çağrıda 0,32, çok ajanlıda 0,33; model olduğundan emin görünüyor. Etiketler yalnızca ana ihlali içerdiği için bu değer gerçekte olduğundan kötü çıkıyor olabilir. Eşikler, uzman etiketleri gelmeden değiştirilmedi.
 
-**Yorum:** Claude ajanları dolaylı anlatımda belirgin fark yaratıyor ve temiz metinlerde yanlış alarm vermedi. Madde kesinliğinin düşük görünmesinin nedeni, sorunlu metinlerde etiketlenenden fazla madde göstermesidir. Bu ek maddelerin ne kadarının haklı olduğunu uzman değerlendirmelidir. Kaçırılan tek örnek dolaylı hasta memnuniyeti ifadesidir.
+**Ölçümün sınırı:** Set küçük ve sentetiktir; sistemi geliştirenle örnekleri yazan aynıdır. Dolaylı 11 örnekten 2'si sistem düzeltilirken görülmüştü. Madde kesinliğinin düşük görünmesi, sorunlu metinlerde etiketlenenden fazla madde gösterilmesindendir; bunların ne kadarının haklı olduğunu uzman söyleyecek.
 
-**Ölçümün sınırı:** Set küçük ve sentetiktir; sistemi geliştirenle örnekleri yazan aynıdır. Dolaylı 11 örnekten 2'si, çekirdek maddeleri ekleme düzeltmesi sırasında görülmüştü; onlar çıkarılınca sonuç 8/9'dur. Tek LLM çağrısıyla karşılaştırma henüz yapılmadı, bu yüzden kazancın çok ajanlı yapıdan geldiği söylenemez.
-
-Ham çıktılar: `data/eval/sonuc-kural.jsonl`, `data/eval/sonuc-claude.jsonl`.
+Ham çıktılar: `data/eval/sonuc-*.jsonl`.
 
 ## 10. Gelir modeli (doğrulanmamış varsayım)
 
@@ -130,7 +136,6 @@ Doğrulama: 10 klinik veya ajansla görüşme. Hedef, en az 3'ünün ücretli de
 |---|---|
 | Kullanıcı sonucu hukuki onay sanabilir | Her sonuçta uyarı; temiz metne "100 puan" gösterilmez |
 | Yönetmelik değişebilir | Metin tarihli dosyada; değişiklikler düzenli kontrol edilmeli |
-| Yönetmelik metni ikincil kaynaktan alındı | Canlıya çıkmadan Resmî Gazete (12.11.2025, sayı 33075) ile karşılaştırılmalı |
 | Gerçek hasta verisi gönderilmesi | Uyarı ve maskeleme; ticari kullanımdan önce KVKK danışmanlığı |
 | Yapay zekâ maliyeti | Günlük sınır, varsayılan olarak ücretsiz kural motoru |
 
@@ -139,12 +144,12 @@ Doğrulama: 10 klinik veya ajansla görüşme. Hedef, en az 3'ünün ücretli de
 | Konu | Nerede? | Durum |
 |---|---|---|
 | Çok ajanlı mimari, çelişki, uzlaşma | `src/auratefy/denetim.py` | ✅ |
-| Hiyerarşik RAG, Precision/Recall ölçümü | `bilgi.py`, `scripts/degerlendir.py` | 🟡 embedding ve vektör veritabanı eksik |
-| Gerekçe, belirsizlik, insana yönlendirme | Hakem düğümü | 🟡 kalibrasyon eksik |
+| Hiyerarşik RAG, Precision/Recall ölçümü | `bilgi.py`, `scripts/degerlendir.py` | ✅ |
+| Gerekçe, belirsizlik, insana yönlendirme | Hakem düğümü | 🟡 ölçüldü, uzman etiketi bekliyor |
 | SFT, QLoRA, DPO | 3. aşama | ⬜ |
 | vLLM, quantization, P95 | 4. aşama | ⬜ |
 | Ses işleme | 5. aşama | ⬜ |
 
 ## Kaynaklar
 
-- [Yönetmelik metni, 12 Kasım 2025 (Alomaliye)](https://www.alomaliye.com/2025/11/12/saglik-hizmetlerinde-tanitim-ve-bilgilendirme-faaliyetleri-hakkinda-yonetmelik-2025/)
+- [Resmî Gazete, 12 Kasım 2025, sayı 33075](https://www.resmigazete.gov.tr/eskiler/2025/11/20251112-2.htm)

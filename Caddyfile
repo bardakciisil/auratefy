@@ -1,0 +1,9 @@
+{$ALAN_ADI} {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+	reverse_proxy web:8000
+}

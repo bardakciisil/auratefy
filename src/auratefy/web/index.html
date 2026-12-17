@@ -24,7 +24,7 @@ li h3{margin:0 0 6px;font-size:1.05rem}li p{margin:0 0 6px}.kabul h3{color:var(-
 <label><input type="radio" name="mod" value="gorusme"> Hasta görüşmesi</label></fieldset>
 <label for="metin"><b>Metin</b></label>
 <textarea id="metin" maxlength="12000" required></textarea>
-<p class="soluk">Gerçek hasta adı veya sağlık bilgisi yazmayın. Metin kaydedilmez.</p>
+<p class="soluk">Gerçek hasta adı veya sağlık bilgisi yazmayın. Metin kaydedilmez. <span id="aktarim"></span></p>
 <div class="dugmeler"><button id="gonder">Kontrol et</button><button type="button" class="ikincil" id="ornek">Örnek doldur</button></div>
 </form>
 <section id="sonuc" aria-live="polite"></section>
@@ -34,6 +34,8 @@ const $=id=>document.getElementById(id);
 const el=(ad,metin,sinif)=>{const e=document.createElement(ad);if(metin)e.textContent=metin;if(sinif)e.className=sinif;return e};
 const ORNEK={paylasim:"Saç ekiminde %100 garantili sonuç!\nBu haftaya özel 20.000 TL. Türkiye'nin en iyi kliniği.",gorusme:"Hasta: Merhaba, saç ekimi fiyatı ne kadar?\nDanışman: Merak etmeyin, hiç risk yok, garantili.\nHasta: Peki teşekkürler.\nDanışman: Bugün karar verin, son iki yer kaldı."};
 const mod=()=>document.querySelector("[name=mod]:checked").value;
+let uzman=false;
+fetch("/api/bilgi").then(y=>y.json()).then(b=>{uzman=b.uzman_kontrolu;if(b.yapay_zeka)$("aktarim").textContent="Telefon, TC no, IBAN ve e-posta gizlendikten sonra metin, inceleme için Anthropic'in yurt dışındaki yapay zekâ servisine gönderilir."}).catch(()=>{});
 $("ornek").onclick=()=>{$("metin").value=ORNEK[mod()]};
 $("form").onsubmit=async e=>{
   e.preventDefault();const s=$("sonuc");$("gonder").disabled=true;s.replaceChildren(el("p","İnceleniyor…"));
@@ -41,10 +43,19 @@ $("form").onsubmit=async e=>{
     const y=await fetch("/api/denetle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({metin:$("metin").value,mod:mod()})});
     const r=await y.json();
     if(!y.ok)throw new Error(typeof r.detail==="string"?r.detail:"Metin kabul edilmedi. Uzunluğunu kontrol edin.");
-    goster(r);
+    goster(r);if(uzman&&r.insan_kontrolu)uzmanaGonder(r,$("metin").value);
   }catch(h){s.replaceChildren(el("p",h instanceof TypeError?"Sunucuya ulaşılamadı. Tekrar deneyin.":h.message))}
   $("gonder").disabled=false;
 };
+function uzmanaGonder(r,metin){
+  const f=el("form"),l=el("label"),c=el("input"),b=el("button","Uzmana gönder"),h=el("p");
+  c.type="checkbox";c.required=true;l.append(c," Metnin, uzman incelemesi ve sistemin iyileştirilmesi için saklanmasını kabul ediyorum. Gerçek hasta bilgisi içermiyor.");
+  const g=el("div","","dugmeler");g.append(b);f.append(l,g,h);
+  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;
+    try{const y=await fetch("/api/onay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({metin,mod:r.mod,riza:c.checked,adaylar:r.kararlar.map(k=>({kaynak_id:k.bulgu.kaynak_id,sorun:k.bulgu.sorun.slice(0,500),guven:k.guven,siddet:k.bulgu.siddet}))})});
+      if(!y.ok)throw 0;f.replaceChildren(el("p","Uzman kuyruğuna eklendi."))}catch{h.textContent="Gönderilemedi. Tekrar deneyin.";b.disabled=false}};
+  $("sonuc").append(f);
+}
 function goster(r){
   const s=$("sonuc");s.replaceChildren(el("p",r.insan_kontrolu?"İnsan kontrolü gerekli":!r.kararlar.length?"Bilinen bir sorun bulunmadı":`Puan: ${r.puan}/100`,"puan"+(r.insan_kontrolu?" belirsiz":"")));
   if(r.neden)s.append(el("p",r.neden));

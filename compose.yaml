@@ -3,7 +3,12 @@ services:
     build: .
     image: auratefy
     env_file: .env
+    environment:
+      AURATEFY_ONAY_DB: /veri/onay.sqlite3
+    # Port yalnızca bu makineye açık olduğu için ters vekilin adres bilgisine güvenilir.
+    command: ["uvicorn", "auratefy.api:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
     ports: ["127.0.0.1:8000:8000"]
+    volumes: ["onay:/veri"]
     restart: unless-stopped
   bot:
     build: .
@@ -11,3 +16,16 @@ services:
     env_file: .env
     command: ["python", "-m", "auratefy.bot"]
     restart: unless-stopped
+  # Sunucuda: docker compose --profile canli up -d --build
+  caddy:
+    image: caddy:2-alpine
+    profiles: [canli]
+    environment:
+      ALAN_ADI: ${ALAN_ADI:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [web]
+    restart: unless-stopped
+volumes:
+  onay:
+  caddy:

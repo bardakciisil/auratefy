@@ -1,8 +1,8 @@
 # Auratefy
 
-**Türkçe sağlık tanıtımlarını ve hasta görüşmelerini denetleyen çok ajanlı yapay zekâ sistemi.** Riskli ifadeyi bulur, dayandığı yönetmelik maddesini gösterir, düzeltme önerir. Emin olmadığında puan vermez, insana yönlendirir.
+**Türkçe sağlık tanıtımlarını ve hasta görüşmelerini denetleyen yapay zekâ sistemi.** Çok ajanlı ve tek çağrılı iki yapıyı aynı testte karşılaştırır. Riskli ifadeyi bulur, dayandığı yönetmelik maddesini gösterir, düzeltme önerir. Emin olmadığında puan vermez, insana yönlendirir.
 
-> **In English:** Auratefy is a multi-agent LLM system that audits Turkish healthcare ads and patient conversations. Four specialist agents run in parallel (LangGraph), a skeptic agent challenges their findings, and a deterministic referee merges evidence, drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules only) to 10/11 (rules + Claude), with 0/11 false alarms on clean texts. Early-stage project; see [limitations](#sınırlar).
+> **In English:** Auratefy is an LLM system that audits Turkish healthcare ads and patient conversations. It ships two architectures on LangGraph: a single-call pipeline, and a multi-agent one with four parallel specialists and a skeptic. In both, a deterministic referee drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules) to 10/11 (multi-agent) and 11/11 (single call), with no false alarms on clean texts. Since the single call matched the agents at about a third of the cost, it is the default. Early-stage project; see [limitations](#sınırlar).
 
 ## Hangi sorunu çözüyor?
 
@@ -17,6 +17,8 @@ Sağlık tanıtımı kuralları 12 Kasım 2025'te yenilendi. Paylaşımda fiyat,
 Hekimler, klinikler ve ajanslar metni yayımlamadan önce; klinik yöneticileri de hasta görüşmelerini değerlendirmek için kullanabilir.
 
 ## Nasıl çalışıyor?
+
+Şema çok ajanlı yapıyı gösterir. Varsayılan tek çağrılı yapıda dört ajan ve şüphecinin yerini tek Claude çağrısı alır; hazırlık, hakem ve insan kontrolü aynıdır.
 
 ```mermaid
 flowchart LR
@@ -51,16 +53,28 @@ flowchart LR
 
 17 Aralık 2026, 37 sentetik örnek, `claude-opus-5-5`, tek koşu:
 
-| Ölçüt | Yalnızca kurallar | Kurallar + Claude |
-|---|---|---|
-| Açık ihlali yakalama | 15/15 | 15/15 |
-| **Dolaylı ihlali yakalama** | **1/11** | **10/11** |
-| Temiz metinde yanlış alarm | 1/11 | 0/11 |
-| Madde düzeyinde kesinlik | 17/18 | 26/43 |
-| Süre, ortanca / P95 | 1 sn altı | 7,4 sn / 14,0 sn |
-| İnceleme başına maliyet | 0 | yaklaşık 0,04 dolar |
+| Ölçüt | Kurallar | Tek Claude çağrısı | Çok ajanlı (4 ajan + şüpheci) |
+|---|---|---|---|
+| Açık ihlali yakalama | 15/15 | 15/15 | 15/15 |
+| **Dolaylı ihlali yakalama** | 1/11 | **11/11** | 10/11 |
+| Temiz metinde yanlış alarm | 1/11 | 0/11 | 0/11 |
+| Madde düzeyinde kesinlik | 17/18 | 27/51 | 26/43 |
+| Süre, ortanca / P95 | 1 sn altı | 3,5 / 6,4 sn | 7,4 / 14,0 sn |
+| İnceleme başına maliyet | 0 | yaklaşık 0,013 dolar | yaklaşık 0,04 dolar |
 
-Mevzuat aramasında (20 soru) Recall@1 0,90, Recall@5 1,00.
+**Çok ajanlı yapı bu sette kazanç sağlamadı.** Tek çağrı aynı işi yaklaşık üçte bir maliyetle ve yarı sürede yaptı; bu yüzden varsayılan yapı tek çağrıdır. Çok ajanlı yapı madde seçiminde biraz daha kesindi (26/43'e karşı 27/51), ama fark bu kadar küçük bir sette sonuç çıkarmaya yetmez. `AURATEFY_YAPI=cok` ile açılabilir. Asıl kazancı sağlayan, mevzuatın doğru maddelerinin modele verilmesi ve Claude'un kendisidir.
+
+| Arama (Recall@5) | Soru cümleleri (20) | Dolaylı ihlal metinleri (11) |
+|---|---|---|
+| BM25 + n-gram | 1,00 | 0,27 |
+| Embedding (multilingual-e5-small, Qdrant) | 1,00 | **0,64** |
+| Üçü birden | 1,00 | 0,45 |
+
+Dolaylı metinlerde embedding belirgin biçimde daha iyi, ama tek başına yeterli değil. Bu nedenle paylaşımın temel maddeleri aramadan bağımsız olarak hep verilir; embedding isteğe bağlıdır (`AURATEFY_EMBEDDING=1`).
+
+**Güven kalibrasyonu:** ECE tek çağrıda 0,32, çok ajanlıda 0,33; model olduğundan emin görünüyor. Etiketler yalnızca ana ihlali içerdiği için bu değer gerçekte olduğundan kötü çıkıyor olabilir. Eşikler, uzman etiketleri gelmeden değiştirilmedi.
+
+**Yük testi** (kural motoru, tek süreç, geliştirme bilgisayarı): 20 eşzamanlı istekte 152 istek/sn, P95 154 ms.
 
 **Ölçümün düzelttirdiği hata:** İlk sürümde Claude dolaylı ifadeleri kaçırıyordu. Sorun modelde değil aramadaydı: "bütçenizi sarsmayan" ifadesi ücret maddesini getirmiyordu. Temel maddeler her paylaşım incelemesine eklendi ve maliyet için önbelleğe alındı.
 
@@ -68,18 +82,18 @@ Mevzuat aramasında (20 soru) Recall@1 0,90, Recall@5 1,00.
 
 - Set küçük ve sentetik; sistemi geliştirenle örnekleri yazan aynı. Dolaylı örneklerin 2'si yukarıdaki düzeltmede görülmüştü; onlarsız sonuç 8/9.
 - Claude etiketlenenden fazla madde gösteriyor. Bunların ne kadarının haklı olduğunu uzman değerlendirmeli.
-- Tek LLM çağrısıyla karşılaştırma yapılmadı; kazancın çok ajanlı yapıdan geldiği henüz kanıtlanmadı.
-- Güven eşikleri gerçek veriyle kalibre edilmedi. Yönetmelik metni ikincil kaynaktan alındı.
+- Sonuçlar tek koşudan; 10/11 ile 11/11 arasındaki fark rastlantı olabilir.
+- Güven eşikleri gerçek veriyle kalibre edilmedi; bunun için uzman etiketi gerekiyor.
 - Ön kontrol aracıdır; hukuki veya tıbbi görüş yerine geçmez.
 
 ## Durum
 
 | Çalışıyor | Planlanan |
 |---|---|
-| Çok ajanlı orkestrasyon, çelişki yönetimi | Türkçe embedding ve vektör veritabanı |
-| Hiyerarşik mevzuat araması | QLoRA SFT ve DPO ile Türkçe model |
-| Web, API, Telegram botu, Docker | vLLM, quantization, yük testi |
-| 28 otomatik test, ölçüm betikleri | Güven kalibrasyonu, insan onay ekranı, ses |
+| Tek çağrılı ve çok ajanlı yapı, çelişki yönetimi | Uzman etiketli veri ve eşik kalibrasyonu |
+| Hiyerarşik arama, embedding + Qdrant | QLoRA SFT ve DPO ile Türkçe model |
+| Web, API, Telegram botu, Docker, HTTPS ayarı | vLLM ve quantization |
+| Uzman kontrol ekranı, 34 otomatik test | Ses kaydı, klinik paneli |
 
 Ayrıntılar: [Analiz ve gereksinimler](docs/ANALIZ.md) · [Yol haritası](docs/YOL_HARITASI.md)
 
@@ -97,11 +111,17 @@ python -m venv .venv
 
 **Claude ve Telegram ile:** `.env.example` dosyasını `.env` olarak kopyalayın, `AURATEFY_MOTOR=claude`, `ANTHROPIC_API_KEY` ve `TELEGRAM_BOT_TOKEN` (@BotFather) değerlerini girin, sonra `docker compose up -d --build` çalıştırın. Claude kullanımı ücretlidir ve maskelenmiş metin Anthropic'e gönderilir.
 
+**Uzman kontrolü:** `AURATEFY_ONAY_SIFRE` tanımlanınca `/onay` sayfası açılır. Emin olunmayan metinler, yalnızca kullanıcı kabul ederse ve maskelenerek buraya düşer. Kararlar `/api/onay/disa-aktar` adresinden etiketli veri olarak alınır.
+
+**Sunucu:** Alan adını sunucuya yönlendirip `.env` içinde `ALAN_ADI` değerini yazın, `docker compose --profile canli up -d --build` çalıştırın. HTTPS sertifikasını Caddy alır.
+
 **Test ve ölçüm:**
 
 ```bash
 .venv/Scripts/python -m pytest
 .venv/Scripts/python scripts/degerlendir.py              # ücretsiz (varsayılan kural motoruyla)
+.venv/Scripts/python scripts/kalibrasyon.py              # ücretsiz, kayıtlı sonuçlardan
+.venv/Scripts/python scripts/tek_cagri.py 1.5            # ÜCRETLİ: tek çağrı karşılaştırması, dolar sınırıyla
 ```
 
 ## Kod haritası
@@ -113,9 +133,11 @@ python -m venv .venv
 | [`bilgi.py`](src/auratefy/bilgi.py) | Mevzuat ayrıştırma ve hibrit arama |
 | [`kurallar.py`](src/auratefy/kurallar.py) | Kural motoru ve kural tabanlı itirazlar |
 | [`metin.py`](src/auratefy/metin.py) | Türkçe metin işleme ve maskeleme |
+| [`anlam.py`](src/auratefy/anlam.py) | Embedding ve Qdrant araması |
+| [`onay.py`](src/auratefy/onay.py) | Uzman kontrol kuyruğu ve etiketli veri çıkışı |
 | [`api.py`](src/auratefy/api.py), [`bot.py`](src/auratefy/bot.py) | Web/API ve Telegram |
 | [`data/eval`](data/eval) | Değerlendirme seti ve ham sonuçlar |
 
-**Teknolojiler:** Python, LangGraph, Claude API, Pydantic, FastAPI, python-telegram-bot, Docker, pytest
+**Teknolojiler:** Python, LangGraph, Claude API, Qdrant, sentence-transformers, Pydantic, FastAPI, python-telegram-bot, Docker, pytest
 
-Mevzuat kaynağı: [Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik, 12 Kasım 2025](https://www.alomaliye.com/2025/11/12/saglik-hizmetlerinde-tanitim-ve-bilgilendirme-faaliyetleri-hakkinda-yonetmelik-2025/)
+Mevzuat kaynağı: [Resmî Gazete, 12 Kasım 2025, sayı 33075](https://www.resmigazete.gov.tr/eskiler/2025/11/20251112-2.htm). Depodaki metin bu sayfayla kelime kelime karşılaştırıldı (17 Aralık 2026).

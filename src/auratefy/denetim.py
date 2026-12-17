@@ -1,6 +1,7 @@
 """Orkestratör (LangGraph).
 
-hazirla → [mevzuat | tibbi | iletisim | satis] (paralel) → supheci → hakem → insan? → rapor
+Çok ajanlı: hazirla → [mevzuat | tibbi | iletisim | satis] (paralel) → supheci → hakem → insan? → rapor
+Tek çağrı:  hazirla → tek → hakem → insan? → rapor
 """
 
 import logging
@@ -69,6 +70,18 @@ def _ajan_dugumu(ajan: str, claude: ClaudeAjan | None):
         except AjanHatasi as e:
             log.warning("%s ajanı çalışmadı: %s", ajan, e)
             return {"bulgular": bulgular, "uyarilar": [f"{ajan} ajanı yapay zekâdan yanıt alamadı, yalnızca kurallar kullanıldı."]}
+    return dugum
+
+
+def _tek_dugumu(claude: ClaudeAjan):
+    def dugum(d: Durum) -> dict:
+        try:
+            return {"bulgular": claude.incele("tek", d["metin"], d["mod"], d["kaynaklar"]), "itirazlar": []}
+        except AjanHatasi as e:
+            log.warning("tek çağrı çalışmadı: %s", e)
+            bulgular = [b for a in AJANLAR for b in kurallar.incele(a, d["cumleler"], d["mod"])]
+            return {"bulgular": bulgular, "itirazlar": kurallar.itiraz_et(bulgular, d["metin"]),
+                    "uyarilar": ["Yapay zekâdan yanıt alınamadı; yalnızca bilinen kalıplar tarandı, dolaylı ifadeler gözden kaçabilir."]}
     return dugum
 
 
@@ -167,20 +180,25 @@ def _raporla(d: Durum, motor: str, insan: bool) -> dict:
                            maskelenen=d["maskelenen"], motor=motor, uyarilar=uyarilar)}
 
 
-def kur(claude: ClaudeAjan | None = None):
-    motor = f"kural+{claude.model}" if claude else "kural"
+def kur(claude: ClaudeAjan | None = None, tek: bool = False):
+    motor = "kural" if claude is None else claude.model if tek else f"kural+{claude.model}"
     g = StateGraph(Durum)
     g.add_node("hazirla", _hazirla)
-    g.add_node("supheci", _supheci_dugumu(claude))
     g.add_node("hakem", _hakem)
     g.add_node("otomatik", lambda d: _raporla(d, motor, insan=False))
     g.add_node("insan", lambda d: _raporla(d, motor, insan=True))
     g.add_edge(START, "hazirla")
-    for ajan in AJANLAR:
-        g.add_node(ajan, _ajan_dugumu(ajan, claude))
-        g.add_edge("hazirla", ajan)
-    g.add_edge(list(AJANLAR), "supheci")
-    g.add_edge("supheci", "hakem")
+    if claude and tek:
+        g.add_node("tek", _tek_dugumu(claude))
+        g.add_edge("hazirla", "tek")
+        g.add_edge("tek", "hakem")
+    else:
+        g.add_node("supheci", _supheci_dugumu(claude))
+        for ajan in AJANLAR:
+            g.add_node(ajan, _ajan_dugumu(ajan, claude))
+            g.add_edge("hazirla", ajan)
+        g.add_edge(list(AJANLAR), "supheci")
+        g.add_edge("supheci", "hakem")
     g.add_conditional_edges("hakem", lambda d: "insan" if d["neden"] else "otomatik", ["insan", "otomatik"])
     g.add_edge("otomatik", END)
     g.add_edge("insan", END)
@@ -192,7 +210,10 @@ def _varsayilan():
     motor = os.environ.get("AURATEFY_MOTOR", "kural")
     if motor not in ("kural", "claude"):
         raise ValueError("AURATEFY_MOTOR 'kural' veya 'claude' olmalı")
-    return kur(ClaudeAjan() if motor == "claude" else None)
+    yapi = os.environ.get("AURATEFY_YAPI") or "tek"
+    if yapi not in ("tek", "cok"):
+        raise ValueError("AURATEFY_YAPI 'tek' veya 'cok' olmalı")
+    return kur(ClaudeAjan() if motor == "claude" else None, tek=yapi == "tek")
 
 
 def denetle(metin: str, mod: Mod, graf=None) -> Rapor:

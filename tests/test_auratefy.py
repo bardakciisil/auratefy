@@ -138,6 +138,50 @@ def test_claude_cokerse_kurallar_calisir():
     assert idler(r) == {"K1"} and r.uyarilar
 
 
+def test_tek_cagri_yapisi_ve_yedegi():
+    s = SahteIstemci([ab("m5-1-h", "kalite burada")])
+    r = denetle(METIN, "paylasim", kur(ClaudeAjan(s), tek=True))
+    assert idler(r) == {"m5-1-h"} and len(s.cagrilar) == 1
+    s = SahteIstemci(hata=anthropic.APIConnectionError(request=httpx2.Request("POST", "https://ornek.test")))
+    r = denetle("Saç ekiminde yüzde yüz garanti veriyoruz.", "paylasim", kur(ClaudeAjan(s), tek=True))
+    assert idler(r) == {"K1"} and r.uyarilar
+
+
+@pytest.fixture
+def onayli(monkeypatch, tmp_path):
+    monkeypatch.setenv("AURATEFY_ONAY_SIFRE", "deneme-sifre")
+    monkeypatch.setenv("AURATEFY_ONAY_DB", str(tmp_path / "o.sqlite3"))
+    monkeypatch.setattr(api, "_onay_siniri", Sinirlayici(60, 60))
+    return TestClient(api.app)
+
+
+def test_uzman_onayi_bastan_sona(onayli):
+    g = {"metin": "Arayın 0532 123 45 67, harika fırsat", "mod": "paylasim", "riza": True, "adaylar": [{"kaynak_id": "m5-1-m", "guven": 0.6}]}
+    assert onayli.post("/api/onay", json={**g, "riza": False}).status_code == 422
+    assert onayli.post("/api/onay", json={**g, "adaylar": [{"kaynak_id": "yok"}]}).status_code == 422
+    assert onayli.post("/api/onay", json=g).status_code == 201
+    giris = ("uzman", "deneme-sifre")
+    kayit = onayli.get("/api/onay", auth=giris).json()["kayitlar"][0]
+    assert "[TELEFON]" in kayit["metin"] and "0532" not in kayit["metin"]
+    adres = f"/api/onay/{kayit['id']}"
+    assert onayli.post(adres, json={"dogru": ["m5-1-l"], "not": ""}, auth=giris).status_code == 200
+    assert onayli.post(adres, json={"dogru": []}, auth=giris).status_code == 409
+    assert '"beklenen": ["m5-1-l"]' in onayli.get("/api/onay/disa-aktar", auth=giris).text
+
+
+@pytest.mark.parametrize("adres", ["/onay", "/api/onay", "/api/onay/disa-aktar"])
+def test_uzman_sayfalari_sifresiz_acilmaz(onayli, adres):
+    assert onayli.get(adres).status_code == 401
+    assert onayli.get(adres, auth=("uzman", "yanlış")).status_code == 401
+
+
+def test_onay_varsayilan_olarak_kapali(monkeypatch):
+    monkeypatch.delenv("AURATEFY_ONAY_SIFRE", raising=False)
+    c = TestClient(api.app)
+    assert c.get("/onay", auth=("uzman", "")).status_code == 401
+    assert c.post("/api/onay", json={"metin": "a", "mod": "paylasim", "riza": True}).status_code == 404
+
+
 def test_sinirlayici():
     s = Sinirlayici(2, 60)
     assert [s.izin("a"), s.izin("a"), s.izin("a"), s.izin("b")] == [True, True, False, True]

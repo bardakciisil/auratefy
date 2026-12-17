@@ -1,9 +1,9 @@
 """Hiyerarşik bilgi tabanı (madde → fıkra → bent) ve hibrit arama.
 
-İki ayrı sıralama RRF ile birleştirilir:
+Sıralamalar RRF ile birleştirilir:
   1. BM25: kelime kökü (ilk 5 harf) eşleşmesi
   2. Karakter n-gram TF-IDF: Türkçe eklere ve yazım hatasına dayanıklı
-Anlamsal embedding 2. aşamada üçüncü sıralayıcı olarak eklenecek.
+  3. İsteğe bağlı: anlamsal embedding + Qdrant (AURATEFY_EMBEDDING=1)
 """
 
 import json
@@ -63,7 +63,8 @@ def _ngramlar(metin: str) -> Counter:
 
 
 class BilgiTabani:
-    def __init__(self, kaynaklar: list[Kaynak]):
+    def __init__(self, kaynaklar: list[Kaynak], anlam=None):
+        self._anlam = anlam
         self.kaynaklar = {k.id: k for k in kaynaklar}
         self._idler = [k.id for k in kaynaklar]
         metinler = [f"{k.baslik} {k.metin}" for k in kaynaklar]
@@ -97,13 +98,17 @@ class BilgiTabani:
         s = self._vektorle(_ngramlar(sorgu))
         return [sum(x * v.get(g, 0.0) for g, x in s.items()) for v in self._vektor]
 
-    def ara(self, sorgu: str, k: int = 5, yontem: str = "hibrit") -> list[Kaynak]:
-        secim = {"bm25": [self._bm25], "ngram": [self._ngram], "hibrit": [self._bm25, self._ngram]}[yontem]
+    def _sirala(self, yontem: str, sorgu: str) -> list[int]:
+        if yontem == "anlam":
+            return self._anlam.sirala(sorgu)
+        puan = self._bm25(sorgu) if yontem == "bm25" else self._ngram(sorgu)
+        return sorted((i for i, p in enumerate(puan) if p > 0), key=lambda i: -puan[i])
+
+    def ara(self, sorgu: str, k: int = 5, yontemler: tuple[str, ...] | None = None) -> list[Kaynak]:
+        yontemler = yontemler or (("bm25", "ngram", "anlam") if self._anlam else ("bm25", "ngram"))
         rrf: dict[int, float] = {}
-        for puanla in secim:
-            puan = puanla(sorgu)
-            sirali = sorted((i for i, p in enumerate(puan) if p > 0), key=lambda i: -puan[i])
-            for sira, i in enumerate(sirali):
+        for yontem in yontemler:
+            for sira, i in enumerate(self._sirala(yontem, sorgu)):
                 rrf[i] = rrf.get(i, 0.0) + 1 / (60 + sira)
         return [self.kaynaklar[self._idler[i]] for i in sorted(rrf, key=lambda i: -rrf[i])[:k]]
 
@@ -112,4 +117,9 @@ class BilgiTabani:
 def bilgi_tabani() -> BilgiTabani:
     mevzuat = mevzuati_ayristir((KB / "yonetmelik-2025-11-12.txt").read_text(encoding="utf-8"))
     olcutler = json.loads((KB / "kalite-olcutleri.json").read_text(encoding="utf-8"))["olcutler"]
-    return BilgiTabani(mevzuat + [Kaynak(tur="kalite", **o) for o in olcutler])
+    kaynaklar = mevzuat + [Kaynak(tur="kalite", **o) for o in olcutler]
+    anlam = None
+    if os.environ.get("AURATEFY_EMBEDDING") == "1":
+        from .anlam import AnlamArama
+        anlam = AnlamArama(kaynaklar)
+    return BilgiTabani(kaynaklar, anlam)

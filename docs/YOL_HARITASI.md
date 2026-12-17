@@ -8,15 +8,17 @@ Her aşama tek başına çalışan bir sonuç bırakır. Bir sonrakine, "bitti" 
 - [x] Web, API, Telegram botu, Docker
 - [x] Testler ve ilk ölçüm
 - [x] Botu gerçek Telegram anahtarıyla başlatma
-- [ ] Yönetmeliği Resmî Gazete metniyle karşılaştırma
+- [x] Yönetmeliği Resmî Gazete metniyle karşılaştırma
 
 ## 2. Canlıya çıkış ve anlamsal inceleme
-- [ ] Sunucuya kurulum, alan adı, HTTPS
-- [ ] Web'de veri aktarımı bildirimi ve aydınlatma metni
+- [x] Sunucu ve HTTPS ayar dosyaları
+- [ ] Sunucu seçimi ve gerçek kurulum
+- [x] Web'de veri aktarımı bildirimi
+- [ ] KVKK aydınlatma metni (veri sorumlusu bilgisi gerekir)
 - [x] Claude ajanlarını ölçme; kural motoruyla karşılaştırma (dolaylı: 1/11 → 10/11)
-- [ ] Tek LLM çağrısı ile çok ajanlı yapıyı karşılaştırma
-- [ ] Ek gösterilen maddeleri uzmana kontrol ettirme
-- [ ] Türkçe embedding ve vektör veritabanı
+- [x] Tek LLM çağrısı ile çok ajanlı yapıyı karşılaştırma (tek çağrı varsayılan oldu)
+- [ ] Ek gösterilen maddeleri uzmana kontrol ettirme (ekran hazır: `/onay`)
+- [x] Çok dilli embedding ve vektör veritabanı
 - **Bitti:** dolaylı ifadelerde duyarlılık ≥ 0,70, kesinlik ≥ 0,80
 
 ## 3. Türkçe model
@@ -26,9 +28,11 @@ Her aşama tek başına çalışan bir sonuç bırakır. Bir sonrakine, "bitti" 
 - **Bitti:** eğitilmiş model temel modeli test setinde geçer, sonuçlar yayımlanır
 
 ## 4. Production
-- [ ] vLLM ve quantization, yük testi, P95 raporu
-- [ ] Güven kalibrasyonu (ECE) ve eşik seçimi
-- [ ] İnsan onay ekranı
+- [x] Kural motoruyla yük testi
+- [ ] vLLM ve quantization, P95 raporu
+- [x] ECE ölçümü
+- [ ] Uzman etiketleriyle eşik seçimi
+- [x] İnsan onay ekranı
 
 ## 5. Gelir
 - [ ] Klinik paneli, üyelik, ödeme

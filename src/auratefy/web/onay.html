@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auratefy – Uzman kontrolü</title>
+<style>
+:root{color-scheme:light dark;--zemin:light-dark(#f5f7f6,#111715);--kart:light-dark(#fff,#1a2220);--yazi:light-dark(#17211e,#e6edea);--soluk:light-dark(#56645f,#9aaaa4);--cizgi:light-dark(#d5deda,#2f3b37);--ana:light-dark(#0b6b57,#5fcbb0);--ustu:light-dark(#fff,#08201a)}
+*{box-sizing:border-box}body{margin:0;background:var(--zemin);color:var(--yazi);font:16px/1.55 system-ui,"Segoe UI",sans-serif}main{max-width:760px;margin:auto;padding:32px 20px 64px}h1{font-size:1.6rem;margin:0}
+.soluk{color:var(--soluk)}blockquote{margin:16px 0;padding:16px;background:var(--kart);border:1px solid var(--cizgi);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.1rem}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:600;margin-bottom:8px}.aday{display:flex;gap:12px;padding:12px;background:var(--kart);border:1px solid var(--cizgi);border-radius:8px;margin-bottom:8px}.aday input{margin-top:6px;flex:none}.aday span{display:block}
+select,input[type=text]{width:100%;padding:10px;font:inherit;border:1px solid var(--cizgi);border-radius:8px;background:var(--kart);color:inherit;margin:4px 0 16px}button{font:inherit;font-weight:600;padding:10px 20px;border-radius:8px;border:1px solid var(--ana);background:var(--ana);color:var(--ustu);cursor:pointer}:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
+</style></head><body><main>
+<h1>Uzman kontrolü</h1><p class="soluk" id="sayac"></p><div id="alan" aria-live="polite"></div>
+</main><script>
+const el=(ad,metin,sinif)=>{const e=document.createElement(ad);if(metin)e.textContent=metin;if(sinif)e.className=sinif;return e};
+const alan=document.getElementById("alan");let K={},liste=[];
+async function yukle(){
+  const y=await fetch("/api/onay");if(!y.ok){alan.replaceChildren(el("p","Kayıtlar yüklenemedi. Sayfayı yenileyin."));return}
+  const r=await y.json();K=r.kaynaklar;liste=r.kayitlar;document.getElementById("sayac").textContent=`${r.biten} / ${r.toplam} metin tamamlandı`;goster();
+}
+function aday(kutu,id,sorun,secili){
+  const l=el("label","","aday"),c=el("input");c.type="checkbox";c.value=id;c.checked=secili;
+  const d=el("div");d.append(el("strong",K[id].baslik));if(sorun)d.append(el("span",sorun));d.append(el("span",K[id].metin,"soluk"));l.append(c,d);kutu.append(l);
+}
+function goster(){
+  const k=liste[0];if(!k){alan.replaceChildren(el("p","Bekleyen metin yok."));return}
+  const f=el("form"),kutu=el("fieldset");
+  f.append(el("p",k.mod==="gorusme"?"Hasta görüşmesi":"Paylaşım / reklam","soluk"),el("blockquote",k.metin));
+  kutu.append(el("legend",k.adaylar.length?"Hangileri gerçekten ihlal? Yalnızca doğru olanları işaretleyin.":"Sistem sorun bulmadı. Varsa eksik ihlali ekleyin."));
+  for(const a of k.adaylar)if(K[a.kaynak_id])aday(kutu,a.kaynak_id,a.sorun,false);
+  const s=el("select"),sl=el("label","Sistemin kaçırdığı ihlali ekle");s.append(new Option("Seçin…",""));
+  for(const id in K)s.append(new Option(K[id].baslik+": "+K[id].metin.slice(0,70),id));
+  s.onchange=()=>{if(s.value&&![...kutu.querySelectorAll("input")].some(c=>c.value===s.value))aday(kutu,s.value,"",true);s.value=""};
+  const n=el("input");n.type="text";n.maxLength=1000;const nl=el("label","Not (isteğe bağlı)");sl.append(s);nl.append(n);
+  const b=el("button","Kaydet ve sonrakine geç"),h=el("p");f.append(kutu,sl,nl,b,h);
+  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;
+    try{const y=await fetch("/api/onay/"+k.id,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dogru:[...kutu.querySelectorAll("input:checked")].map(c=>c.value),not:n.value})});
+      if(!y.ok&&y.status!==409)throw 0;await yukle();scrollTo(0,0)}catch{h.textContent="Kaydedilemedi. Tekrar deneyin.";b.disabled=false}};
+  alan.replaceChildren(f);
+}
+yukle();
+</script></body></html>
