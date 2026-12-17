@@ -118,6 +118,8 @@ Web / API ┘  (maske,    tıbbi     ├→ şüpheci → hakem ─→ puan ve r
 
 **Ölçümün sınırı:** Set küçük ve sentetiktir; sistemi geliştirenle örnekleri yazan aynıdır. Dolaylı 11 örnekten 2'si sistem düzeltilirken görülmüştü. Madde kesinliğinin düşük görünmesi, sorunlu metinlerde etiketlenenden fazla madde gösterilmesindendir; bunların ne kadarının haklı olduğunu uzman söyleyecek.
 
+Sonradan üretilen bağımsız 84 örneklik sentetik testte kural motoru sorunlu metinlerin yalnızca 9/55'ini yakaladı ve 8/29 yanlış alarm verdi; yukarıdaki kural sonuçları iyimserdir.
+
 Ham çıktılar: `data/eval/sonuc-*.jsonl`.
 
 ## 10. Gelir modeli (doğrulanmamış varsayım)
@@ -146,7 +148,7 @@ Doğrulama: 10 klinik veya ajansla görüşme. Hedef, en az 3'ünün ücretli de
 | Çok ajanlı mimari, çelişki, uzlaşma | `src/auratefy/denetim.py` | ✅ |
 | Hiyerarşik RAG, Precision/Recall ölçümü | `bilgi.py`, `scripts/degerlendir.py` | ✅ |
 | Gerekçe, belirsizlik, insana yönlendirme | Hakem düğümü | 🟡 ölçüldü, uzman etiketi bekliyor |
-| SFT, QLoRA, DPO | 3. aşama | ⬜ |
+| SFT, QLoRA, DPO | `egitim/`, [EGITIM.md](EGITIM.md) | 🟡 hat çalışıyor, model ürün için yeterli değil |
 | vLLM, quantization, P95 | 4. aşama | ⬜ |
 | Ses işleme | 5. aşama | ⬜ |
 

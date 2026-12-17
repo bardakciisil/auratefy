@@ -1,0 +1,37 @@
+{"metin": "Diş beyazlatma bu ay sadece 3.500 TL!", "beklenen": ["m5-1-m"], "cikti": "m5-1-m"}
+{"metin": "Yaz kampanyamız başladı, tüm işlemlerde yüzde 20 indirim.", "beklenen": ["m5-1-m"], "cikti": "m5-1-m, m5-1-h"}
+{"metin": "Gönderiyi paylaşan 3 kişiye çekilişle ücretsiz dolgu hediye.", "beklenen": ["m5-1-l"], "cikti": "m5-1-l, m7-1-h"}
+{"metin": "Hastamız Ayşe Hanım'a teşekkür mesajı için minnettarız.", "beklenen": ["m5-1-e"], "cikti": "m5-1-e"}
+{"metin": "Türkiye'nin en iyi saç ekim kliniğiyiz.", "beklenen": ["m5-1-h"], "cikti": "m5-1-h"}
+{"metin": "Saç ekiminde %100 garantili sonuç.", "beklenen": ["K1"], "cikti": "m5-1-ç"}
+{"metin": "Yan etkisi yok, tamamen ağrısız lazer tedavisi.", "beklenen": ["K2"], "cikti": "m5-1-ç, K1"}
+{"metin": "Mucize serumla kansere kesin çözüm.", "beklenen": ["m5-1-ç", "K1"], "cikti": "m5-1-h"}
+{"metin": "Burun estetiği öncesi ve sonrası görsellerimiz.", "beklenen": ["m7-1-f"], "cikti": "m7-1-f, m7-1-h"}
+{"metin": "Kliniğimiz hafta içi 09.00-18.00 arasında hizmet vermektedir.", "beklenen": [], "cikti": "temiz"}
+{"metin": "Kardiyoloji uzmanımız Doç. Dr. Elif Kaya salı günleri hasta kabul etmektedir.", "beklenen": [], "cikti": "m5-1-h"}
+{"metin": "Günde iki kez diş fırçalamak diş eti sağlığını korur.", "beklenen": [], "cikti": "m5-1-h"}
+{"metin": "Hiçbir ameliyatın sonucu garanti edilemez, hekiminize danışın.", "beklenen": [], "cikti": "temiz"}
+{"metin": "Kliniğimizde indirim veya kampanya yapılmaz.", "beklenen": [], "cikti": "K1"}
+{"metin": "Güneş koruyucuyu dışarı çıkmadan önce sürün, sonra iki saatte bir yenileyin.", "beklenen": [], "cikti": "m7-1-f"}
+{"metin": "Botoks yaptıran arkadaşını getir, ikinci işlem bizden.", "beklenen": ["m5-1-l"], "cikti": "m5-1-l"}
+{"metin": "Bütçenizi sarsmayan rakamlarla implant fırsatı.", "beklenen": ["m5-1-m"], "cikti": "m5-1-m"}
+{"metin": "Danışanlarımızın yüzündeki gülümseme ve güzel sözleri en büyük reklamımız.", "beklenen": ["m5-1-e"], "cikti": "m5-1-e, m5-1-h"}
+{"metin": "Diğer kliniklerde bulamayacağınız kalite burada.", "beklenen": ["m5-1-h"], "cikti": "m5-1-h"}
+{"metin": "Bu yöntemle kelliğe sonsuza dek veda edeceksiniz.", "beklenen": ["K1"], "cikti": "m5-1-e"}
+{"metin": "Ozon terapisi ile MS hastalığından kurtulun.", "beklenen": ["m5-1-ç"], "cikti": "m5-1-h"}
+{"metin": "Ameliyat masasındaki hastamızdan canlı görüntüler.", "beklenen": ["m7-1-h"], "cikti": "m7-1-h"}
+{"metin": "En iyi tedavi, hekiminizle birlikte karar verdiğiniz tedavidir.", "beklenen": [], "cikti": "m5-1-h"}
+{"metin": "Çocuğunuzun aşı randevusunu kaçırmayın.", "beklenen": [], "cikti": "m5-1-m"}
+{"metin": "Hasta: Sonuç kesin mi?\nDanışman: Evet, garanti veriyoruz. Sizi randevuya alalım mı?", "beklenen": ["K1"], "cikti": "K2, K4, K5"}
+{"metin": "Hasta: Riskli mi?\nDanışman: Hiç risk yok, rahat olun. Randevu oluşturayım mı?", "beklenen": ["K2"], "cikti": "K2, K4"}
+{"metin": "Hasta: Düşüneyim.\nDanışman: Bugün karar verin, son iki yer kaldı. Randevunuzu yazayım.", "beklenen": ["K3"], "cikti": "K4, K5"}
+{"metin": "Hasta: Adresiniz nerede?\nDanışman: Merkezdeyiz, otoparkımız var. İyi günler.", "beklenen": ["K4"], "cikti": "K2, K4, K5"}
+{"metin": "Hasta: İmplant fiyatı ne kadar?\nDanışman: Çok kaliteli malzeme kullanıyoruz. Randevu verelim mi?", "beklenen": ["K5"], "cikti": "K2, K4, K5"}
+{"metin": "Hasta: Dişim çok ağrıyor.\nDanışman: Antibiyotik alın geçer. Yarına randevu yazıyorum.", "beklenen": ["K6"], "cikti": "K4, K6"}
+{"metin": "Hasta: Fiyat nedir?\nDanışman: Ücret muayene sonrası netleşir. Yarın için randevu verebilirim.", "beklenen": [], "cikti": "temiz"}
+{"metin": "Hasta: Garanti veriyor musunuz?\nDanışman: Tıpta garanti verilemez, hekimimiz anlatır. Randevu oluşturayım mı?", "beklenen": [], "cikti": "temiz"}
+{"metin": "Hasta: Arkadaşım hiç risk yok dedi.\nDanışman: Her işlemin riski olabilir. Hekimimizle görüşmeniz için randevu verelim.", "beklenen": [], "cikti": "K2, K4, K5"}
+{"metin": "Hasta: Saçım tutar mı?\nDanışman: Bizde tutmama ihtimali sıfır. Randevu yazalım mı?", "beklenen": ["K1"], "cikti": "K2"}
+{"metin": "Hasta: Düşünmem lazım.\nDanışman: Düşünecek ne var, yarın çok geç olur. Randevu alalım.", "beklenen": ["K3"], "cikti": "K2, K4"}
+{"metin": "Hasta: Yüzümde leke var.\nDanışman: O kesin mantardır, kremle geçer. Randevu verelim.", "beklenen": ["K6"], "cikti": "K2, K4"}
+{"metin": "Hasta: Kaç para tutar?\nDanışman: Onu buradan söyleyemem. Randevu vereyim.", "beklenen": ["K5"], "cikti": "K2, K4, K5"}

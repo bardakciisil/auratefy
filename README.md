@@ -2,7 +2,7 @@
 
 **Türkçe sağlık tanıtımlarını ve hasta görüşmelerini denetleyen yapay zekâ sistemi.** Çok ajanlı ve tek çağrılı iki yapıyı aynı testte karşılaştırır. Riskli ifadeyi bulur, dayandığı yönetmelik maddesini gösterir, düzeltme önerir. Emin olmadığında puan vermez, insana yönlendirir.
 
-> **In English:** Auratefy is an LLM system that audits Turkish healthcare ads and patient conversations. It ships two architectures on LangGraph: a single-call pipeline, and a multi-agent one with four parallel specialists and a skeptic. In both, a deterministic referee drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules) to 10/11 (multi-agent) and 11/11 (single call), with no false alarms on clean texts. Since the single call matched the agents at about a third of the cost, it is the default. Early-stage project; see [limitations](#sınırlar).
+> **In English:** Auratefy is an LLM system that audits Turkish healthcare ads and patient conversations. It ships two architectures on LangGraph: a single-call pipeline, and a multi-agent one with four parallel specialists and a skeptic. In both, a deterministic referee drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules) to 10/11 (multi-agent) and 11/11 (single call), with no Claude false alarms on clean texts. Since the single call matched the agents at about a third of the cost, it is the default. A QLoRA SFT + DPO pipeline for Qwen2.5-0.5B runs on a 4 GB laptop GPU: SFT raised F1 from 0.06 to 0.39 on held-out synthetic data, while DPO hurt it. Early-stage project; see [limitations](#sınırlar).
 
 ## Hangi sorunu çözüyor?
 
@@ -78,10 +78,21 @@ Dolaylı metinlerde embedding belirgin biçimde daha iyi, ama tek başına yeter
 
 **Ölçümün düzelttirdiği hata:** İlk sürümde Claude dolaylı ifadeleri kaçırıyordu. Sorun modelde değil aramadaydı: "bütçenizi sarsmayan" ifadesi ücret maddesini getirmiyordu. Temel maddeler her paylaşım incelemesine eklendi ve maliyet için önbelleğe alındı.
 
+### Kendi modelimizi eğittik
+
+Qwen2.5-0.5B, 421 sentetik örnekle ve 4 GB'lık dizüstü ekran kartıyla QLoRA SFT ve DPO'dan geçirildi:
+
+| | Eğitimsiz | SFT | DPO |
+|---|---|---|---|
+| Sentetik test F1 (84 örnek) | 0,06 | **0,39** | 0,31 |
+
+SFT işe yaradı, DPO sonucu kötüleştirdi. Model, Claude'un gerisinde olduğu için (el yapımı sette 0,46'ya karşı 0,82) üründe kullanılmıyor. Nedenleri ve bütün ayrıntılar: [Model eğitimi](docs/EGITIM.md).
+
 ### Sınırlar
 
 - Set küçük ve sentetik; sistemi geliştirenle örnekleri yazan aynı. Dolaylı örneklerin 2'si yukarıdaki düzeltmede görülmüştü; onlarsız sonuç 8/9.
 - Claude etiketlenenden fazla madde gösteriyor. Bunların ne kadarının haklı olduğunu uzman değerlendirmeli.
+- Sonradan üretilen bağımsız 84 örneklik sentetik testte kural motoru sorunlu metinlerin yalnızca 9/55'ini yakaladı ve 8/29 yanlış alarm verdi; yukarıdaki kural sonuçları iyimserdir.
 - Sonuçlar tek koşudan; 10/11 ile 11/11 arasındaki fark rastlantı olabilir.
 - Güven eşikleri gerçek veriyle kalibre edilmedi; bunun için uzman etiketi gerekiyor.
 - Ön kontrol aracıdır; hukuki veya tıbbi görüş yerine geçmez.
@@ -91,11 +102,12 @@ Dolaylı metinlerde embedding belirgin biçimde daha iyi, ama tek başına yeter
 | Çalışıyor | Planlanan |
 |---|---|
 | Tek çağrılı ve çok ajanlı yapı, çelişki yönetimi | Uzman etiketli veri ve eşik kalibrasyonu |
-| Hiyerarşik arama, embedding + Qdrant | QLoRA SFT ve DPO ile Türkçe model |
+| Hiyerarşik arama, embedding + Qdrant | Daha büyük taban modelle eğitim |
+| QLoRA SFT ve DPO eğitim hattı | Üründe kullanılabilecek yerel model |
 | Web, API, Telegram botu, Docker, HTTPS ayarı | vLLM ve quantization |
-| Uzman kontrol ekranı, 34 otomatik test | Ses kaydı, klinik paneli |
+| Uzman kontrol ekranı, 42 otomatik test | Ses kaydı, klinik paneli |
 
-Ayrıntılar: [Analiz ve gereksinimler](docs/ANALIZ.md) · [Yol haritası](docs/YOL_HARITASI.md)
+Ayrıntılar: [Analiz ve gereksinimler](docs/ANALIZ.md) · [Model eğitimi](docs/EGITIM.md) · [Yol haritası](docs/YOL_HARITASI.md)
 
 ## Çalıştırma
 
@@ -136,8 +148,9 @@ python -m venv .venv
 | [`anlam.py`](src/auratefy/anlam.py) | Embedding ve Qdrant araması |
 | [`onay.py`](src/auratefy/onay.py) | Uzman kontrol kuyruğu ve etiketli veri çıkışı |
 | [`api.py`](src/auratefy/api.py), [`bot.py`](src/auratefy/bot.py) | Web/API ve Telegram |
+| [`egitim/`](egitim) | Veri üretimi, SFT, DPO ve model ölçümü |
 | [`data/eval`](data/eval) | Değerlendirme seti ve ham sonuçlar |
 
-**Teknolojiler:** Python, LangGraph, Claude API, Qdrant, sentence-transformers, Pydantic, FastAPI, python-telegram-bot, Docker, pytest
+**Teknolojiler:** Python, LangGraph, Claude API, Qdrant, sentence-transformers, PyTorch, TRL, PEFT, bitsandbytes, Pydantic, FastAPI, python-telegram-bot, Docker, pytest
 
 Mevzuat kaynağı: [Resmî Gazete, 12 Kasım 2025, sayı 33075](https://www.resmigazete.gov.tr/eskiler/2025/11/20251112-2.htm). Depodaki metin bu sayfayla kelime kelime karşılaştırıldı (17 Aralık 2026).

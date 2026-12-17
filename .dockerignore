@@ -4,3 +4,4 @@ app
 .git
 **/__pycache__
 **/*.egg-info
+.egitim
