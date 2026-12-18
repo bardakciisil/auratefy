@@ -1,6 +1,7 @@
 """Kayıtlı sonuçlardan güven kalibrasyonu: ECE ve eşik tablosu. Ücretsizdir.
 
 Kullanım: python scripts/kalibrasyon.py [sonuc-dosyasi.jsonl]
+Uzman dışa aktarımı da verilebilir; "emin değilim" denen metinler atlanır.
 """
 import json
 import sys
@@ -8,7 +9,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 yol = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "data/eval/sonuc-claude.jsonl"
-cift = [(b["guven"], b["kaynak"] in s["beklenen"]) for s in map(json.loads, yol.read_text(encoding="utf-8").splitlines()) for b in s["bulgular"]]
+cift = [(b["guven"], b["kaynak"] in s["beklenen"]) for s in map(json.loads, yol.read_text(encoding="utf-8").splitlines()) if s.get("emin", True) for b in s["bulgular"]]
 n = len(cift)
 print(f"{yol.name}: {n} bulgu\n aralık      adet  ort.güven  doğru")
 ece = 0.0

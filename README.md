@@ -123,7 +123,7 @@ python -m venv .venv
 
 **Claude ve Telegram ile:** `.env.example` dosyasını `.env` olarak kopyalayın, `AURATEFY_MOTOR=claude`, `ANTHROPIC_API_KEY` ve `TELEGRAM_BOT_TOKEN` (@BotFather) değerlerini girin, sonra `docker compose up -d --build` çalıştırın. Claude kullanımı ücretlidir ve maskelenmiş metin Anthropic'e gönderilir.
 
-**Uzman kontrolü:** `AURATEFY_ONAY_SIFRE` tanımlanınca `/onay` sayfası açılır. Emin olunmayan metinler, yalnızca kullanıcı kabul ederse ve maskelenerek buraya düşer. Kararlar `/api/onay/disa-aktar` adresinden etiketli veri olarak alınır.
+**Uzman kontrolü:** `AURATEFY_ONAY_SIFRE` tanımlanınca `/onay` sayfası açılır. Emin olunmayan metinler, yalnızca kullanıcı kabul ederse ve maskelenerek buraya düşer. Kararlar `/api/onay/disa-aktar` adresinden etiketli veri olarak alınır. Uzman her önerilen maddeyi tek tek onaylar ya da reddeder, kaçırılanı ekler, kararsız kaldığı metni "emin değilim" diye işaretler ve son kararını geri alabilir. 37 değerlendirme metnini kuyruğa almak için `scripts/etiketlemeye_yukle.py` bir kez çalıştırılır; sonuç `scripts/uzman_sonuc.py` (bizim etiketlerle uyum, Claude'un uzmana göre başarısı) ve `scripts/kalibrasyon.py` (eşikler) ile okunur.
 
 **Sunucu:** Alan adını sunucuya yönlendirip `.env` içinde `ALAN_ADI` değerini yazın, `docker compose --profile canli up -d --build` çalıştırın. HTTPS sertifikasını Caddy alır.
 

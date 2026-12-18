@@ -5,7 +5,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from auratefy import api, bot, denetim
+from auratefy import api, bot, denetim, onay
 from auratefy.bilgi import bilgi_tabani
 from auratefy.claude_ajan import ClaudeAjan, _AjanBulgusu, _Bulgular, _Itirazlar
 from auratefy.denetim import denetle, kur
@@ -167,6 +167,31 @@ def test_uzman_onayi_bastan_sona(onayli):
     assert onayli.post(adres, json={"dogru": ["m5-1-l"], "not": ""}, auth=giris).status_code == 200
     assert onayli.post(adres, json={"dogru": []}, auth=giris).status_code == 409
     assert '"beklenen": ["m5-1-l"]' in onayli.get("/api/onay/disa-aktar", auth=giris).text
+
+
+def test_uzman_emin_degil_ve_geri_al(onayli):
+    giris = ("uzman", "deneme-sifre")
+    assert onayli.post("/api/onay/geri-al", auth=giris).status_code == 409
+    for metin in ("birinci metin", "ikinci metin"):
+        onay.ekle(metin, "paylasim", [], "degerlendirme")
+    ilk = onayli.get("/api/onay", auth=giris).json()["kayitlar"][0]
+    assert onayli.post(f"/api/onay/{ilk['id']}", json={"dogru": [], "emin": False}, auth=giris).status_code == 200
+    assert '"emin": false' in onayli.get("/api/onay/disa-aktar", auth=giris).text
+    assert onayli.post("/api/onay/geri-al", auth=giris).json()["id"] == ilk["id"]
+    r = onayli.get("/api/onay", auth=giris).json()
+    assert r["biten"] == 0 and r["kayitlar"][0]["id"] == ilk["id"]
+
+
+def test_eski_onay_veritabani_guncellenir(monkeypatch, tmp_path):
+    import sqlite3
+    yol = tmp_path / "eski.sqlite3"
+    with sqlite3.connect(yol) as db:
+        db.execute("CREATE TABLE kayit (id INTEGER PRIMARY KEY, zaman REAL NOT NULL, kaynak TEXT NOT NULL, metin TEXT NOT NULL, "
+                   "mod TEXT NOT NULL, adaylar TEXT NOT NULL, karar TEXT, aciklama TEXT)")
+    monkeypatch.setenv("AURATEFY_ONAY_DB", str(yol))
+    from contextlib import closing
+    with closing(onay.baglan()) as db:
+        assert {"emin", "karar_zaman"} <= {r[1] for r in db.execute("PRAGMA table_info(kayit)")}
 
 
 @pytest.mark.parametrize("adres", ["/onay", "/api/onay", "/api/onay/disa-aktar"])
