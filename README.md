@@ -2,9 +2,16 @@
 
 **Türkçe sağlık tanıtımlarını ve hasta görüşmelerini denetleyen yapay zekâ sistemi.** Çok ajanlı ve tek çağrılı iki yapıyı aynı testte karşılaştırır. Riskli ifadeyi bulur, dayandığı yönetmelik maddesini gösterir, düzeltme önerir. Emin olmadığında puan vermez, insana yönlendirir.
 
-**Canlı:** [auratefy.com](https://www.auratefy.com) · Telegram: [@Auratefy_bot](https://t.me/Auratefy_bot)
+## Hemen deneyin
 
-> **In English:** Auratefy is an LLM system that audits Turkish healthcare ads and patient conversations. It ships two architectures on LangGraph: a single-call pipeline, and a multi-agent one with four parallel specialists and a skeptic. In both, a deterministic referee drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules) to 10/11 (multi-agent) and 11/11 (single call), with no Claude false alarms on clean texts. Since the single call matched the agents at about a third of the cost, it is the default. A QLoRA SFT + DPO pipeline for Qwen2.5-0.5B runs on a 4 GB laptop GPU: SFT raised F1 from 0.06 to 0.39 on held-out synthetic data, while DPO hurt it. Early-stage project; see [limitations](#sınırlar).
+| | Adres | Nasıl |
+|---|---|---|
+| 🌐 Web | **[auratefy.com](https://www.auratefy.com)** | Metin türünü seçin, metni yapıştırın, "Kontrol et"e basın. "Örnek doldur" hazır bir örnek koyar. |
+| 💬 Telegram | **[@Auratefy_bot](https://t.me/Auratefy_bot)** | Metni gönderin, türünü seçin; rapor birkaç saniyede gelir. |
+
+**Durum (18 Aralık 2026):** Web ve Telegram botu canlı ve herkese açık; Claude (`claude-opus-5-5`) ile çalışır. Sunucusuz olarak Vercel'de barınır, bot webhook ile bağlıdır, yani hiçbir kişisel bilgisayara bağlı değildir. Uzman kontrol ekranı hazırdır; uzman etiketleri bekleniyor. Gönderilen metin kaydedilmez. Ön kontrol aracıdır; hukuki veya tıbbi görüş yerine geçmez.
+
+> **In English:** Auratefy is an LLM system that audits Turkish healthcare ads and patient conversations. It ships two architectures on LangGraph: a single-call pipeline, and a multi-agent one with four parallel specialists and a skeptic. In both, a deterministic referee drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules) to 10/11 (multi-agent) and 11/11 (single call), with no Claude false alarms on clean texts. Since the single call matched the agents at about a third of the cost, it is the default. A QLoRA SFT + DPO pipeline for Qwen2.5-0.5B runs on a 4 GB laptop GPU: SFT raised F1 from 0.06 to 0.39 on held-out synthetic data, while DPO hurt it. Live at [auratefy.com](https://www.auratefy.com) and [@Auratefy_bot](https://t.me/Auratefy_bot) (Vercel, serverless, Telegram webhook). Early-stage project; see [limitations](#sınırlar).
 
 ## Hangi sorunu çözüyor?
 
