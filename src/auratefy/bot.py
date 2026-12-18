@@ -19,6 +19,11 @@ from .sinir import Sinirlayici
 
 log = logging.getLogger(__name__)
 
+# Bu kütüphaneler istek adresini günlüğe yazar ve adreste bot anahtarı bulunur.
+# Modül yüklenirken kısılır: webhook (Vercel) kurulumunda main() hiç çalışmaz.
+for _ad in ("httpx", "httpcore", "httpx2"):
+    logging.getLogger(_ad).setLevel(logging.WARNING)
+
 _kisi = Sinirlayici(6, 60)
 _gunluk = Sinirlayici(int(os.environ.get("AURATEFY_GUNLUK_SINIR", "500")), 86_400)
 
@@ -200,9 +205,6 @@ def uygulama(token: str) -> Application:
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    # Bu kütüphaneler istek adresini yazar; adreste bot anahtarı bulunur.
-    for ad in ("httpx", "httpcore", "httpx2"):
-        logging.getLogger(ad).setLevel(logging.WARNING)
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         sys.exit("TELEGRAM_BOT_TOKEN tanımlı değil. @BotFather'dan alıp .env dosyasına yazın.")

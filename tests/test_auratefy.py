@@ -276,3 +276,8 @@ def test_bot_turu_bellekte_olmasa_da_yanitlanan_metni_inceler(monkeypatch):
     u = SimpleNamespace(callback_query=sorgu, effective_user=SimpleNamespace(id=42))
     asyncio.run(bot.mod_sec(u, SimpleNamespace(user_data={})))
     assert any("garanti" in t.lower() or "Puan" in t for t in gonderilen)
+
+
+def test_bot_anahtari_gunluge_yazilmaz():
+    import logging
+    assert all(logging.getLogger(ad).getEffectiveLevel() >= logging.WARNING for ad in ("httpx", "httpcore"))
