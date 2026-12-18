@@ -1,0 +1,10 @@
+# Yalnızca çalışma için gerekenler yüklenir (eğitim klasörü gibi büyük dosyalar dışarıda kalır).
+/*
+!/app.py
+!/pyproject.toml
+!/.python-version
+!/src
+!/data
+/data/*
+!/data/kb
+**/__pycache__

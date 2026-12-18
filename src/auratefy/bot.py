@@ -1,8 +1,13 @@
-"""Telegram botu (polling). Çalıştır: python -m auratefy.bot"""
+"""Telegram botu.
+
+Bilgisayarda/sunucuda: python -m auratefy.bot                 (polling)
+Vercel'de:            python -m auratefy.bot --webhook ADRES  (webhook'u bir kez kaydeder; güncellemeler /telegram/webhook ucuna gelir)
+"""
 
 import asyncio
 import logging
 import os
+import secrets
 import sys
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -92,18 +97,31 @@ async def mod_sor(u: Update, _: ContextTypes.DEFAULT_TYPE):
 
 
 async def mod_sec(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    await u.callback_query.answer()
-    if u.callback_query.data in MODLAR:
-        c.user_data["mod"] = u.callback_query.data
-        await u.callback_query.edit_message_text(f"Seçildi: {MODLAR[u.callback_query.data]}\n\nŞimdi metni gönderin.")
+    s = u.callback_query
+    await s.answer()
+    if s.data not in MODLAR:
+        return
+    c.user_data["mod"] = s.data
+    # Düğmeler bir metne yanıt olarak sorulduysa o metin hemen incelenir. Bu yol sunucusuz
+    # kurulumda da çalışır: seçilen tür bellekte kalmasa bile metin mesajın kendisinden okunur.
+    hedef = s.message.reply_to_message if s.message else None
+    if hedef and hedef.text:
+        await s.edit_message_text(f"Seçildi: {MODLAR[s.data]}. İnceleniyor…")
+        await _incele(hedef, u.effective_user.id, s.data)
+        return
+    await s.edit_message_text(f"Seçildi: {MODLAR[s.data]}\n\nŞimdi metni gönderin.")
 
 
 async def incele(u: Update, c: ContextTypes.DEFAULT_TYPE):
     mesaj = u.effective_message
     if "mod" not in c.user_data:
-        await mesaj.reply_text("Önce metnin türünü seçin, sonra metni tekrar gönderin.", reply_markup=_dugmeler())
+        await mesaj.reply_text("Bu metin ne tür?", reply_markup=_dugmeler(), reply_to_message_id=mesaj.message_id)
         return
-    if not _kisi.izin(u.effective_user.id):
+    await _incele(mesaj, u.effective_user.id, c.user_data["mod"])
+
+
+async def _incele(mesaj, kullanici: int, mod: str):
+    if not _kisi.izin(kullanici):
         await mesaj.reply_text("Çok hızlı gönderdiniz. Bir dakika sonra tekrar deneyin.")
         return
     if not _gunluk.izin("toplam"):
@@ -111,7 +129,7 @@ async def incele(u: Update, c: ContextTypes.DEFAULT_TYPE):
         return
     await mesaj.chat.send_action("typing")
     try:
-        rapor = await asyncio.to_thread(denetle, mesaj.text, c.user_data["mod"])
+        rapor = await asyncio.to_thread(denetle, mesaj.text, mod)
     except ValueError as e:
         await mesaj.reply_text(str(e))
         return
@@ -130,8 +148,40 @@ async def hata(u: object, c: ContextTypes.DEFAULT_TYPE):
         await u.effective_message.reply_text("Bir hata oluştu. Lütfen tekrar deneyin.")
 
 
+KOMUTLAR = [("start", "Başla"), ("mod", "Metin türünü seç"), ("yardim", "Nasıl kullanılır?"), ("gizlilik", "Verilerim ne oluyor?")]
+
+
 async def menu_kur(app: Application):
-    await app.bot.set_my_commands([("start", "Başla"), ("mod", "Metin türünü seç"), ("yardim", "Nasıl kullanılır?"), ("gizlilik", "Verilerim ne oluyor?")])
+    await app.bot.set_my_commands(KOMUTLAR)
+
+
+_webhook_app: Application | None = None
+_webhook_kilit = asyncio.Lock()
+
+
+async def webhook_isle(veri: dict) -> None:
+    """Gelen tek güncellemeyi işler. Uygulama süreç başına bir kez kurulur."""
+    global _webhook_app
+    async with _webhook_kilit:
+        if _webhook_app is None:
+            a = uygulama(os.environ["TELEGRAM_BOT_TOKEN"])
+            await a.initialize()
+            _webhook_app = a
+    await _webhook_app.process_update(Update.de_json(veri, _webhook_app.bot))
+
+
+async def webhook_kaydet(adres: str, gizli: str) -> None:
+    a = uygulama(os.environ["TELEGRAM_BOT_TOKEN"])
+    await a.initialize()
+    await a.bot.set_webhook(adres, secret_token=gizli, allowed_updates=[Update.MESSAGE, Update.CALLBACK_QUERY], drop_pending_updates=True)
+    await a.bot.set_my_commands(KOMUTLAR)
+    await a.shutdown()
+
+
+def webhook_dogru(gelen: str | None) -> bool:
+    gizli = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+    return bool(gizli) and secrets.compare_digest((gelen or "").encode(), gizli.encode())
+
 
 
 def uygulama(token: str) -> Application:
@@ -156,6 +206,13 @@ def main():
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         sys.exit("TELEGRAM_BOT_TOKEN tanımlı değil. @BotFather'dan alıp .env dosyasına yazın.")
+    if len(sys.argv) == 3 and sys.argv[1] == "--webhook":
+        gizli = os.environ.get("TELEGRAM_WEBHOOK_SECRET")
+        if not gizli:
+            sys.exit("TELEGRAM_WEBHOOK_SECRET tanımlı değil.")
+        asyncio.run(webhook_kaydet(sys.argv[2], gizli))
+        print("Webhook kaydedildi. Bu bot artık polling ile çalıştırılmamalı.")
+        return
     uygulama(token).run_polling(allowed_updates=[Update.MESSAGE, Update.CALLBACK_QUERY])
 
 

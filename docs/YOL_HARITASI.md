@@ -12,7 +12,7 @@ Her aşama tek başına çalışan bir sonuç bırakır. Bir sonrakine, "bitti" 
 
 ## 2. Canlıya çıkış ve anlamsal inceleme
 - [x] Sunucu ve HTTPS ayar dosyaları
-- [ ] Sunucu seçimi ve gerçek kurulum
+- [x] Canlı kurulum: auratefy.com, Vercel, Telegram webhook
 - [x] Web'de veri aktarımı bildirimi
 - [ ] KVKK aydınlatma metni (veri sorumlusu bilgisi gerekir)
 - [x] Claude ajanlarını ölçme; kural motoruyla karşılaştırma (dolaylı: 1/11 → 10/11)

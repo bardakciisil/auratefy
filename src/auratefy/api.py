@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import __version__, onay
+from . import __version__, bot, onay
 from .denetim import EN_COK_KARAKTER, denetle
 from .modeller import Mod, Rapor
 from .sinir import Sinirlayici
@@ -22,8 +22,15 @@ class Istek(BaseModel):
     mod: Mod = "paylasim"
 
 
+def istemci(http: Request) -> str:
+    # Vercel'de bağlantı vekilden gelir; gerçek adresi Vercel'in kendi yazdığı x-real-ip başlığı taşır.
+    if os.environ.get("VERCEL") and http.headers.get("x-real-ip"):
+        return http.headers["x-real-ip"]
+    return http.client.host if http.client else "?"
+
+
 def _kisi_siniri(http: Request) -> None:
-    if not _kisi.izin(http.client.host if http.client else "?"):
+    if not _kisi.izin(istemci(http)):
         raise HTTPException(429, "Çok hızlı istek gönderdiniz. Bir dakika sonra tekrar deneyin.")
 
 
@@ -32,7 +39,7 @@ _onay_siniri = Sinirlayici(60, 60)
 
 
 def _onay_sinirla(http: Request) -> None:
-    if not _onay_siniri.izin(http.client.host if http.client else "?"):
+    if not _onay_siniri.izin(istemci(http)):
         raise HTTPException(429, "Çok hızlı istek gönderdiniz. Bir dakika sonra tekrar deneyin.")
 
 
@@ -63,3 +70,11 @@ def denetle_ucu(istek: Istek, http: Request) -> Rapor:
         return denetle(istek.metin, istek.mod)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+
+
+@app.post("/telegram/webhook", include_in_schema=False)
+async def telegram(http: Request):
+    if not bot.webhook_dogru(http.headers.get("x-telegram-bot-api-secret-token")):
+        raise HTTPException(404)
+    await bot.webhook_isle(await http.json())
+    return {}

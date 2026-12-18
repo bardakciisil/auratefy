@@ -2,6 +2,8 @@
 
 **Türkçe sağlık tanıtımlarını ve hasta görüşmelerini denetleyen yapay zekâ sistemi.** Çok ajanlı ve tek çağrılı iki yapıyı aynı testte karşılaştırır. Riskli ifadeyi bulur, dayandığı yönetmelik maddesini gösterir, düzeltme önerir. Emin olmadığında puan vermez, insana yönlendirir.
 
+**Canlı:** [auratefy.com](https://www.auratefy.com) · Telegram: [@Auratefy_bot](https://t.me/Auratefy_bot)
+
 > **In English:** Auratefy is an LLM system that audits Turkish healthcare ads and patient conversations. It ships two architectures on LangGraph: a single-call pipeline, and a multi-agent one with four parallel specialists and a skeptic. In both, a deterministic referee drops unverifiable claims and routes uncertain cases to a human. Findings are grounded in the current Turkish regulation through hierarchical retrieval. On a first 37-sample synthetic test, detection of *indirect* violations rose from 1/11 (rules) to 10/11 (multi-agent) and 11/11 (single call), with no Claude false alarms on clean texts. Since the single call matched the agents at about a third of the cost, it is the default. A QLoRA SFT + DPO pipeline for Qwen2.5-0.5B runs on a 4 GB laptop GPU: SFT raised F1 from 0.06 to 0.39 on held-out synthetic data, while DPO hurt it. Early-stage project; see [limitations](#sınırlar).
 
 ## Hangi sorunu çözüyor?
@@ -111,7 +113,7 @@ Proje 17–18 Aralık 2026'da, her adımda ölçüp bir sonrakine karar verilere
 | 6. Anlamsal arama | Çok dilli embedding ve Qdrant eklendi, Recall@5 ölçüldü | Dolaylı metinlerde 0,27'den 0,64'e çıktı, ama tek başına yetmiyor |
 | 7. Model eğitimi | 4 GB ekran kartında Qwen2.5-0.5B ile QLoRA SFT ve DPO ([ayrıntı](docs/EGITIM.md)) | SFT işe yaradı, DPO kötüleştirdi; model Claude'un gerisinde |
 | 8. İnsan kontrolü | Uzmanın önce önerileri görmeden karar verdiği iki adımlı kontrol ekranı | Ekranı deneyen kişi önerilerin hepsini onaylayınca, önerilere kapılmayı önlemek için ekran iki adıma bölündü |
-| 9. Yayın | Web, API, Telegram botu, Docker, HTTPS ayarı, yük testi, 44 otomatik test | Bot herkese açık çalışıyor |
+| 9. Yayın | Web, API, Telegram botu, Docker, yük testi; Vercel'de sunucusuz yayın, botun webhook'a taşınması, 46 otomatik test | Sunucusuz ortamda bellek kalıcı değil: bot, seçilen metin türünü kaybetse de yanıtlanan mesajdan okuyacak biçimde değiştirildi |
 
 Her adımın olumsuz sonuçları da yukarıdaki tablolarda ve [Sınırlar](#sınırlar) bölümünde olduğu gibi bırakıldı.
 
@@ -122,8 +124,8 @@ Her adımın olumsuz sonuçları da yukarıdaki tablolarda ve [Sınırlar](#sın
 | Tek çağrılı ve çok ajanlı yapı, çelişki yönetimi | Uzman etiketli veri ve eşik kalibrasyonu |
 | Hiyerarşik arama, embedding + Qdrant | Daha büyük taban modelle eğitim |
 | QLoRA SFT ve DPO eğitim hattı | Üründe kullanılabilecek yerel model |
-| Web, API, Telegram botu, Docker, HTTPS ayarı | vLLM ve quantization |
-| Uzman kontrol ekranı, 44 otomatik test | Ses kaydı, klinik paneli |
+| auratefy.com'da canlı: web, API, Telegram botu (Vercel) | vLLM ve quantization |
+| Uzman kontrol ekranı, Docker, 46 otomatik test | Ses kaydı, klinik paneli |
 
 Ayrıntılar: [Analiz ve gereksinimler](docs/ANALIZ.md) · [Model eğitimi](docs/EGITIM.md) · [Yol haritası](docs/YOL_HARITASI.md)
 
@@ -143,7 +145,9 @@ python -m venv .venv
 
 **Uzman kontrolü:** `AURATEFY_ONAY_SIFRE` tanımlanınca `/onay` sayfası açılır. Emin olunmayan metinler, yalnızca kullanıcı kabul ederse ve maskelenerek buraya düşer. Kararlar `/api/onay/disa-aktar` adresinden etiketli veri olarak alınır. Uzman önce yapay zekânın önerilerini görmeden kendi kararını verir (önerilere kapılmayı önlemek için), sonra önerileri görüp isterse ekler; iki karar da saklanır. Uzman kararsız kaldığı metni "emin değilim" diye işaretler ve son kararını geri alabilir. 37 değerlendirme metnini kuyruğa almak için `scripts/etiketlemeye_yukle.py` bir kez çalıştırılır; sonuç `scripts/uzman_sonuc.py` (bizim etiketlerle uyum, Claude'un uzmana göre başarısı) ve `scripts/kalibrasyon.py` (eşikler) ile okunur.
 
-**Sunucu:** Alan adını sunucuya yönlendirip `.env` içinde `ALAN_ADI` değerini yazın, `docker compose --profile canli up -d --build` çalıştırın. HTTPS sertifikasını Caddy alır.
+**Vercel (canlı kurulum):** `app.py` giriş noktasıdır; `.vercelignore` yalnızca kodu ve mevzuatı yükler. Ortam değişkenleri Vercel'de tanımlanır, bot bir kez `python -m auratefy.bot --webhook https://ALAN/telegram/webhook` ile webhook'a bağlanır. Sunucusuz ortamda dosya kalıcı olmadığı için uzman kontrol ekranı orada kapalıdır ve kullanım sınırları her örnek için ayrı sayılır.
+
+**Kendi sunucunuzda:** Alan adını sunucuya yönlendirip `.env` içinde `ALAN_ADI` değerini yazın, `docker compose --profile canli up -d --build` çalıştırın. HTTPS sertifikasını Caddy alır.
 
 **Test ve ölçüm:**
 

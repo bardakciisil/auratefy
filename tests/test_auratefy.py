@@ -241,3 +241,38 @@ def test_uzun_mesaj_bolunur():
 
 def test_bot_kurulur():
     assert bot.uygulama("123:test").handlers
+
+
+def test_telegram_webhook_gizli_anahtar_ister(monkeypatch):
+    c = TestClient(api.app)
+    monkeypatch.delenv("TELEGRAM_WEBHOOK_SECRET", raising=False)
+    assert c.post("/telegram/webhook", json={}, headers={"X-Telegram-Bot-Api-Secret-Token": ""}).status_code == 404
+    monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "dogru")
+    assert c.post("/telegram/webhook", json={}, headers={"X-Telegram-Bot-Api-Secret-Token": "yanlis"}).status_code == 404
+
+
+def test_bot_turu_bellekte_olmasa_da_yanitlanan_metni_inceler(monkeypatch):
+    import asyncio
+
+    gonderilen = []
+
+    class Mesaj:
+        def __init__(self, text=None, reply_to_message=None):
+            self.text, self.reply_to_message, self.message_id = text, reply_to_message, 1
+            self.chat = SimpleNamespace(send_action=self._bos)
+
+        async def _bos(self, *a):
+            pass
+
+        async def reply_text(self, t, **k):
+            gonderilen.append(t)
+
+    async def bos(*a, **k):
+        pass
+
+    monkeypatch.setattr(bot, "denetle", lambda metin, mod: denetle(metin, mod, kur()))
+    hedef = Mesaj("Saç ekiminde %100 garanti veriyoruz.")
+    sorgu = SimpleNamespace(data="paylasim", message=Mesaj("Bu metin ne tür?", hedef), answer=bos, edit_message_text=bos)
+    u = SimpleNamespace(callback_query=sorgu, effective_user=SimpleNamespace(id=42))
+    asyncio.run(bot.mod_sec(u, SimpleNamespace(user_data={})))
+    assert any("garanti" in t.lower() or "Puan" in t for t in gonderilen)
