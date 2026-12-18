@@ -17,7 +17,8 @@ Her aşama tek başına çalışan bir sonuç bırakır. Bir sonrakine, "bitti" 
 - [ ] KVKK aydınlatma metni (veri sorumlusu bilgisi gerekir)
 - [x] Claude ajanlarını ölçme; kural motoruyla karşılaştırma (dolaylı: 1/11 → 10/11)
 - [x] Tek LLM çağrısı ile çok ajanlı yapıyı karşılaştırma (tek çağrı varsayılan oldu)
-- [ ] Ek gösterilen maddeleri uzmana kontrol ettirme (ekran hazır: `/onay`)
+- [x] İki adımlı uzman kontrol ekranı: önce önerisiz karar, sonra yapay zekâ önerileri
+- [ ] Ek gösterilen maddeleri uzmana kontrol ettirme (37 metin kuyrukta, uzman bekleniyor)
 - [x] Çok dilli embedding ve vektör veritabanı
 - **Bitti:** dolaylı ifadelerde duyarlılık ≥ 0,70, kesinlik ≥ 0,80
 

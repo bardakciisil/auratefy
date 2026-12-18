@@ -97,6 +97,24 @@ SFT işe yaradı, DPO sonucu kötüleştirdi. Model, Claude'un gerisinde olduğu
 - Güven eşikleri gerçek veriyle kalibre edilmedi; bunun için uzman etiketi gerekiyor.
 - Ön kontrol aracıdır; hukuki veya tıbbi görüş yerine geçmez.
 
+## Geliştirme süreci
+
+Proje 17–18 Aralık 2026'da, her adımda ölçüp bir sonrakine karar verilerek geliştirildi. Kodlamada yapay zekâ asistanı Claude Code ile çalışıldı (commit'lerde ortak yazar olarak görünür).
+
+| Adım | Ne yapıldı | Ne öğrenildi |
+|---|---|---|
+| 1. Problem ve gereksinim | Hedef kullanıcı, sorun, yasal çerçeve ve ölçülebilir gereksinimler yazıldı ([analiz](docs/ANALIZ.md)) | Asıl zorluk açık değil dolaylı ihlaller |
+| 2. Temel çizgi | Yönetmelik madde/fıkra/bent olarak ayrıştırıldı; kural motoru ve 37 örneklik test seti hazırlandı | Kurallar açık ihlalleri yakalıyor, dolaylılarda 1/11 kalıyor |
+| 3. Çok ajanlı sistem | LangGraph üzerinde dört uzman ajan, şüpheci ve kodla çalışan hakem kuruldu | İlk ölçümde Claude da dolaylı ifadeleri kaçırdı |
+| 4. Hata analizi | Sorunun modelde değil aramada olduğu bulundu; temel maddeler her incelemeye eklendi | Dolaylı yakalama 10/11'e çıktı |
+| 5. Karşılaştırma | Aynı sette tek Claude çağrısı ölçüldü | Tek çağrı aynı başarıyı üçte bir maliyetle verdi; varsayılan oldu |
+| 6. Anlamsal arama | Çok dilli embedding ve Qdrant eklendi, Recall@5 ölçüldü | Dolaylı metinlerde 0,27'den 0,64'e çıktı, ama tek başına yetmiyor |
+| 7. Model eğitimi | 4 GB ekran kartında Qwen2.5-0.5B ile QLoRA SFT ve DPO ([ayrıntı](docs/EGITIM.md)) | SFT işe yaradı, DPO kötüleştirdi; model Claude'un gerisinde |
+| 8. İnsan kontrolü | Uzmanın önce önerileri görmeden karar verdiği iki adımlı kontrol ekranı | Ekranı deneyen kişi önerilerin hepsini onaylayınca, önerilere kapılmayı önlemek için ekran iki adıma bölündü |
+| 9. Yayın | Web, API, Telegram botu, Docker, HTTPS ayarı, yük testi, 44 otomatik test | Bot herkese açık çalışıyor |
+
+Her adımın olumsuz sonuçları da yukarıdaki tablolarda ve [Sınırlar](#sınırlar) bölümünde olduğu gibi bırakıldı.
+
 ## Durum
 
 | Çalışıyor | Planlanan |
@@ -105,7 +123,7 @@ SFT işe yaradı, DPO sonucu kötüleştirdi. Model, Claude'un gerisinde olduğu
 | Hiyerarşik arama, embedding + Qdrant | Daha büyük taban modelle eğitim |
 | QLoRA SFT ve DPO eğitim hattı | Üründe kullanılabilecek yerel model |
 | Web, API, Telegram botu, Docker, HTTPS ayarı | vLLM ve quantization |
-| Uzman kontrol ekranı, 42 otomatik test | Ses kaydı, klinik paneli |
+| Uzman kontrol ekranı, 44 otomatik test | Ses kaydı, klinik paneli |
 
 Ayrıntılar: [Analiz ve gereksinimler](docs/ANALIZ.md) · [Model eğitimi](docs/EGITIM.md) · [Yol haritası](docs/YOL_HARITASI.md)
 
