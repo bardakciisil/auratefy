@@ -175,8 +175,10 @@ def test_uzman_emin_degil_ve_geri_al(onayli):
     for metin in ("birinci metin", "ikinci metin"):
         onay.ekle(metin, "paylasim", [], "degerlendirme")
     ilk = onayli.get("/api/onay", auth=giris).json()["kayitlar"][0]
-    assert onayli.post(f"/api/onay/{ilk['id']}", json={"dogru": [], "emin": False}, auth=giris).status_code == 200
-    assert '"emin": false' in onayli.get("/api/onay/disa-aktar", auth=giris).text
+    karar = {"dogru": ["m5-1-l", "m5-1-m"], "ilk": ["m5-1-m"], "emin": False}
+    assert onayli.post(f"/api/onay/{ilk['id']}", json=karar, auth=giris).status_code == 200
+    aktarim = onayli.get("/api/onay/disa-aktar", auth=giris).text
+    assert '"emin": false' in aktarim and '"ilk": ["m5-1-m"]' in aktarim
     assert onayli.post("/api/onay/geri-al", auth=giris).json()["id"] == ilk["id"]
     r = onayli.get("/api/onay", auth=giris).json()
     assert r["biten"] == 0 and r["kayitlar"][0]["id"] == ilk["id"]
@@ -191,7 +193,7 @@ def test_eski_onay_veritabani_guncellenir(monkeypatch, tmp_path):
     monkeypatch.setenv("AURATEFY_ONAY_DB", str(yol))
     from contextlib import closing
     with closing(onay.baglan()) as db:
-        assert {"emin", "karar_zaman"} <= {r[1] for r in db.execute("PRAGMA table_info(kayit)")}
+        assert {"emin", "karar_zaman", "ilk_karar"} <= {r[1] for r in db.execute("PRAGMA table_info(kayit)")}
 
 
 @pytest.mark.parametrize("adres", ["/onay", "/api/onay", "/api/onay/disa-aktar"])

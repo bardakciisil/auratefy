@@ -41,6 +41,7 @@ class Gonderi(BaseModel):
 
 class UzmanKarari(BaseModel):
     dogru: list[str] = Field(max_length=100, description="Uzmanın geçerli bulduğu bütün kaynaklar")
+    ilk: list[str] | None = Field(default=None, max_length=100, description="Önerileri görmeden verdiği karar")
     not_: str = Field(default="", max_length=1000, alias="not")
     emin: bool = True
 
@@ -57,7 +58,7 @@ def baglan() -> sqlite3.Connection:
         id INTEGER PRIMARY KEY, zaman REAL NOT NULL, kaynak TEXT NOT NULL, metin TEXT NOT NULL, mod TEXT NOT NULL,
         adaylar TEXT NOT NULL, karar TEXT, aciklama TEXT)""")
     sutunlar = {r[1] for r in db.execute("PRAGMA table_info(kayit)")}
-    for ad, tur in (("emin", "INTEGER"), ("karar_zaman", "REAL")):
+    for ad, tur in (("emin", "INTEGER"), ("karar_zaman", "REAL"), ("ilk_karar", "TEXT")):
         if ad not in sutunlar:
             db.execute(f"ALTER TABLE kayit ADD COLUMN {ad} {tur}")
     return db
@@ -111,11 +112,12 @@ def bekleyenler():
 
 @yol.post("/api/onay/{no:int}", dependencies=[Depends(uzman)])
 def karar_ver(no: int, k: UzmanKarari):
-    if any(x not in bilgi_tabani().kaynaklar for x in k.dogru):
+    if any(x not in bilgi_tabani().kaynaklar for x in k.dogru + (k.ilk or [])):
         raise HTTPException(422, "Bilinmeyen kaynak.")
     with closing(baglan()) as db, db:
-        n = db.execute("UPDATE kayit SET karar = ?, aciklama = ?, emin = ?, karar_zaman = ? WHERE id = ? AND karar IS NULL",
-                       (json.dumps(sorted(set(k.dogru)), ensure_ascii=False), k.not_, int(k.emin), time.time(), no)).rowcount
+        liste = lambda x: json.dumps(sorted(set(x)), ensure_ascii=False)
+        n = db.execute("UPDATE kayit SET karar = ?, ilk_karar = ?, aciklama = ?, emin = ?, karar_zaman = ? WHERE id = ? AND karar IS NULL",
+                       (liste(k.dogru), liste(k.dogru if k.ilk is None else k.ilk), k.not_, int(k.emin), time.time(), no)).rowcount
     if not n:
         raise HTTPException(409, "Kayıt bulunamadı veya zaten karara bağlandı.")
     return {"durum": "kaydedildi"}
@@ -128,7 +130,7 @@ def geri_al():
         son = db.execute("SELECT id FROM kayit WHERE karar IS NOT NULL ORDER BY karar_zaman DESC, id DESC LIMIT 1").fetchone()
         if not son:
             raise HTTPException(409, "Geri alınacak karar yok.")
-        db.execute("UPDATE kayit SET karar = NULL, aciklama = NULL, emin = NULL, karar_zaman = NULL WHERE id = ?", son)
+        db.execute("UPDATE kayit SET karar = NULL, ilk_karar = NULL, aciklama = NULL, emin = NULL, karar_zaman = NULL WHERE id = ?", son)
     return {"durum": "geri_alindi", "id": son[0]}
 
 
@@ -136,7 +138,7 @@ def geri_al():
 def disa_aktar():
     """kalibrasyon.py ve eğitim için JSONL."""
     with closing(baglan()) as db:
-        satirlar = db.execute("SELECT metin, mod, adaylar, karar, emin, aciklama FROM kayit WHERE karar IS NOT NULL ORDER BY id").fetchall()
-    return "".join(json.dumps({"metin": m, "mod": mod, "beklenen": json.loads(k), "emin": e != 0, "not": n or "",
+        satirlar = db.execute("SELECT metin, mod, adaylar, karar, emin, aciklama, ilk_karar FROM kayit WHERE karar IS NOT NULL ORDER BY id").fetchall()
+    return "".join(json.dumps({"metin": m, "mod": mod, "beklenen": json.loads(k), "ilk": json.loads(i or k), "emin": e != 0, "not": n or "",
                                "bulgular": [{"kaynak": a["kaynak_id"], "guven": a["guven"]} for a in json.loads(ad)]},
-                              ensure_ascii=False) + "\n" for m, mod, ad, k, e, n in satirlar)
+                              ensure_ascii=False) + "\n" for m, mod, ad, k, e, n, i in satirlar)
